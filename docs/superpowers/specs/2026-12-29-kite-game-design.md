@@ -49,7 +49,9 @@ Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired b
 - **Kites:** the player picks one of 12 designs of our own before joining. They differ only in looks.
 - **Cuts:** sparks, a small camera shake, and the loser's kite tumbling away.
 - **Flying stays flat underneath:** all kites fly in one invisible sheet of sky that leans away from the rooftops. Strings therefore look crossed exactly when the rules say they are, for every player.
-- Detail drops by itself on slower phones.
+- Detail drops by itself on slower phones, but only while that makes the game faster.
+- Other players are shown slightly in the past (under 0.1 seconds on a good connection, up to about 0.5 on a bad one), so their kites glide instead of stopping and jumping.
+- A yellow tip marks your own kite's nose. New players see three short hints: Release, Tug, then how to cut.
 
 A small map shows where the kites are across the whole sky. The ⚙ panel holds the player list, copy-link button, sound switch and, in private skies, the microphone switch. "Nearby" means within 10 rooftops, for seeing kites and for hearing shouts.
 
@@ -65,7 +67,7 @@ A small map shows where the kites are across the whole sky. The ⚙ panel holds 
 - If a public invite link points to a sky that is full or closed, the player sees a message and a Play now button **(my call)**.
 - If a private sky is full, the player sees "This sky is full" and a Try again button **(my call)**.
 - A private sky closes 10 minutes after the last person leaves. After that its link stops working **(my call)**.
-- If your connection drops, you have 20 seconds to come back with your score **(my call)**. Your kite cannot be cut during that time and is hidden from others.
+- If your connection drops, you have 20 seconds to come back with your score **(my call)**. Your kite cannot be cut during that time and is hidden from others. Built on 2026-12-29, ahead of step 4. Closing the page gives up the place at once.
 - Skies live in memory only. Restarting the server ends all skies.
 
 ## 5. How the kite fight works

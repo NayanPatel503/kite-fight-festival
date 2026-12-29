@@ -3,6 +3,7 @@ import { stringsCross } from '../shared/fight.js';
 import { kitePos, newKite, roofX } from '../shared/flight.js';
 import { H_FOV, cameraPose, crossingPoint, handPoint, toWorld } from './space.js';
 import { buildPlace } from './place.js';
+import { createDetail } from './smooth.js';
 import { colourOf, makeHands, makeKite, makePerson, makeString, text } from './kite3d.js';
 
 const vec = ({ x, y, z }) => new THREE.Vector3(x, y, z);
@@ -59,7 +60,7 @@ function makeSparks(scene) {
 }
 
 function makeActor(scene, kite, isMe) {
-  const paper = makeKite(kite);
+  const paper = makeKite(kite, isMe);
   const string = makeString(colourOf(kite));
   const label = isMe ? text('You', '#ffe14d') : text(kite.name);
   const bar = (color) => {
@@ -95,6 +96,9 @@ function makeActor(scene, kite, isMe) {
       this.bubble.material.dispose();
       this.bubble = null;
     },
+    hide() {
+      for (const part of [paper.group, string.mesh, label, back, fill, person?.group]) if (part) part.visible = false;
+    },
     dispose() {
       this.hush();
       scene.remove(paper.group, string.mesh, label, back, fill);
@@ -124,25 +128,23 @@ export function createView(canvas) {
   let look = null;
   let time = 0;
   let shake = 0;
-  let detail = DETAIL.findIndex((d) => d <= devicePixelRatio);
-  if (detail < 0) detail = DETAIL.length - 1;
-  let slow = { frames: 0, seconds: 0 };
+  const sharpest = DETAIL.findIndex((d) => d <= devicePixelRatio);
+  // The last level keeps the lowest sharpness and also drops the shadows.
+  const detail = createDetail(sharpest < 0 ? DETAIL.length - 1 : sharpest, DETAIL.length);
 
-  // After 1.5 slow seconds, lower the sharpness one step; at the end, drop shadows.
-  function adapt(dt) {
-    slow.frames++;
-    slow.seconds += dt;
-    if (slow.seconds < 1.5) return;
-    if (slow.frames / slow.seconds < 45) {
-      if (detail < DETAIL.length - 1) detail++;
-      else place.sun.castShadow = false;
-    }
-    slow = { frames: 0, seconds: 0 };
-  }
+  // Get one of everything ready now, so nothing stops the picture when a player arrives.
+  const spare = makeActor(scene, nobody, true);
+  const spareRival = makeActor(scene, nobody, false);
+  const spareHands = makeHands('#ffffff');
+  scene.add(spareHands.group);
+  renderer.compile(scene, camera);
+  for (const actor of [spare, spareRival]) actor.hide();
+  spareHands.group.visible = false;
 
   function resize() {
     const [w, h] = [canvas.clientWidth, canvas.clientHeight];
-    const sharp = DETAIL[detail];
+    const sharp = DETAIL[Math.min(detail.level(), DETAIL.length - 1)];
+    place.sun.castShadow = detail.level() < DETAIL.length;
     if (renderer.getPixelRatio() === sharp && canvas.width === Math.floor(w * sharp) && canvas.height === Math.floor(h * sharp)) return;
     renderer.setPixelRatio(sharp);
     renderer.setSize(w, h, false);
@@ -230,7 +232,7 @@ export function createView(canvas) {
     },
     draw({ kites, me, wind, dt }) {
       time += dt;
-      adapt(dt);
+      detail.frame(dt);
       resize();
       const mine = kites.find((kite) => kite.id === me);
       aim(mine, dt);

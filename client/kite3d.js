@@ -3,13 +3,16 @@ import { DESIGNS, paintKite } from './designs.js';
 
 export const colourOf = (kite) => DESIGNS[kite.design].colour;
 
+const papers = new Map(); // painted once per design
 function paper(kite) {
+  if (papers.has(kite.design)) return papers.get(kite.design);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
   paintKite(canvas.getContext('2d'), kite.design);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  papers.set(kite.design, texture);
   return texture;
 }
 
@@ -87,7 +90,11 @@ export function text(words, colour = '#fff5e6', box) {
   return sprite;
 }
 
-export function makeKite(kite) {
+const TIP = new THREE.BufferGeometry();
+TIP.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.62, 0.02, -0.24, 1.14, 0.02, 0.24, 1.14, 0.02], 3));
+const YELLOW = new THREE.MeshBasicMaterial({ color: '#ffe14d', side: THREE.DoubleSide, fog: false, toneMapped: false });
+
+export function makeKite(kite, isMe) {
   const group = new THREE.Group();
   const map = paper(kite);
   const sheet = new THREE.MeshStandardMaterial({
@@ -104,6 +111,7 @@ export function makeKite(kite) {
     transformed.z += 0.16 * down * cos(time * 5.0 - down * 4.0);`);
   const face = new THREE.Group();
   face.add(new THREE.Mesh(DIAMOND, sheet), new THREE.Mesh(RIBBON, ribbon), new THREE.Mesh(FIN, ribbon));
+  if (isMe) face.add(new THREE.Mesh(TIP, YELLOW)); // shows its flyer where a tug will take it
   face.scale.x = 1.12; // a patang is a little wider than it is tall
   group.add(face);
   return {
@@ -113,7 +121,7 @@ export function makeKite(kite) {
       sheetTime.value = ribbonTime.value = time + kite.roof;
       sheet.opacity = ribbon.opacity = alpha;
     },
-    dispose() { map.dispose(); sheet.dispose(); ribbon.dispose(); },
+    dispose() { sheet.dispose(); ribbon.dispose(); },
   };
 }
 

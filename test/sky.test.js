@@ -93,6 +93,27 @@ test('everyone hears a shout, but only one every 3 seconds', LIMIT, async () => 
   assert.equal(heard.length, 2);
 });
 
+test('a player whose connection drops is hidden, then gets the same kite back', LIMIT, async () => {
+  const [r1, r2] = [await join('Asha'), await join('Ravi', 5)];
+  await r1.until((sky) => sky.kites.length === 2);
+  Object.assign(r2.reconnection, { minUptime: 0, backoff: () => 500 });
+  const back = new Promise((resolve) => { r2.onReconnect(resolve); });
+  r2.leave(false);
+  await r1.until((sky) => sky.kites.length === 1);
+  await back;
+  const sky = await r1.until((s) => s.kites.length === 2);
+  const { name, design, roof, safe } = r2.mine(sky);
+  assert.deepEqual([name, design, roof], ['Ravi', 5, 52]);
+  assert.ok(safe > 1.5);
+});
+
+test('every update carries the server time', LIMIT, async () => {
+  const room = await join('Asha');
+  const first = await room.until(() => true);
+  const next = await room.until(() => true);
+  assert.ok(Math.abs(next.time - first.time - 1000 / 15) < 1);
+});
+
 test('empty and malformed input means no buttons', LIMIT, async () => {
   const room = await join('Asha');
   for (const bad of [undefined, null, 'x', 7, { pull: {} }, { release: 'yes' }]) room.send('input', bad);

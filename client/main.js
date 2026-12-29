@@ -3,10 +3,12 @@ import { DESIGNS, thumbnail } from './designs.js';
 import { createView } from './view.js';
 import { watchInput } from './input.js';
 import { createSound } from './sound.js';
+import { correct, createPlayback, settle } from './smooth.js';
 import { SHOUTS, SHOUT_SECONDS } from '../shared/shouts.js';
 
-const SNAPSHOT_MS = 1000 / 15;
 const TUG_ECHO_MS = 500; // how long our own tug may be ahead of the server
+const COME_BACK_MS = 20000; // the server holds a dropped player's place this long
+const SILENCE_SECONDS = 3; // without updates, before we connect again
 
 // Seconds to move this frame. Capped, so a paused tab does not fast-forward.
 export const frameTime = (elapsed) => Math.min(elapsed, 1 / 6);
@@ -22,22 +24,6 @@ export const topScores = (kites, me) => [...kites]
   .sort((a, b) => b.score - a.score)
   .map((kite, i) => ({ kite, place: i + 1 }))
   .filter(({ kite, place }) => place <= 3 || kite.id === me);
-
-const mix = (from, to, t) => from + (to - from) * t;
-
-// Nudge our own predicted kite towards what the server says.
-function correct(mine, server, tuggedLately) {
-  const jump = Math.abs(mine.len - server.len) > 60 || (mine.down > 0) !== (server.down > 0);
-  const { a, va, len, reel, nose, turn, tug: tugLeft, ...exact } = server;
-  Object.assign(mine, exact);
-  if (jump || !tuggedLately) Object.assign(mine, { turn, tug: tugLeft });
-  for (const key of ['a', 'va', 'len', 'reel', 'nose']) mine[key] = mix(mine[key], server[key], jump ? 1 : 0.1);
-}
-
-function between(before, now, t) {
-  if (!before || (before.down > 0) !== (now.down > 0)) return now;
-  return { ...now, a: mix(before.a, now.a, t), len: mix(before.len, now.len, t), nose: mix(before.nose, now.nose, t), down: mix(before.down, now.down, t) };
-}
 
 function startPage() {
   const el = (id) => document.getElementById(id);
@@ -58,23 +44,44 @@ function startPage() {
   let mine = null;
   let input = {};
   let sky = { wind: 1, kites: [] };
-  let before = new Map();
-  let skyAt = 0;
+  let playback = createPlayback();
+  let owed = null;
+  let away = false;
+  let giveUp;
+  let silent = 0;
+  let scores = '';
+  let released = false;
+  let tugs = 0;
   let newsTimer;
   let tuggedAt = -Infinity;
   let shoutedAt = -Infinity;
   let favourite = SHOUTS[localStorage.getItem('shout')] ? Number(localStorage.getItem('shout')) : 0;
 
-  const waitingText = () => (sky.kites.length < 2 ? 'Waiting for another player' : '');
-  function tell(text) {
+  // New players are shown one control at a time; everyone else sees only what matters now.
+  function restingText() {
+    if (away) return 'Weak connection. Bringing you back…';
+    if (!localStorage.getItem('learned')) {
+      if (!released) return 'Hold Release to let your kite fly out';
+      if (tugs < 3) return 'Tap Tug when the yellow tip points where you want to go';
+    }
+    return sky.kites.length < 2 ? 'Waiting for another player' : '';
+  }
+  const rest = () => {
+    clearTimeout(newsTimer);
+    el('news').textContent = restingText();
+  };
+  function tell(text, ms = 2500) {
     el('news').textContent = text;
     clearTimeout(newsTimer);
-    newsTimer = setTimeout(() => { el('news').textContent = waitingText(); }, 2500);
+    newsTimer = setTimeout(rest, ms);
   }
 
   function showStart(problem) {
-    room = mine = null;
+    room = mine = owed = null;
+    away = false;
+    clearTimeout(giveUp);
     sky = { wind: 1, kites: [] };
+    playback = createPlayback();
     document.body.classList.remove('playing');
     el('game').hidden = true;
     el('start').hidden = false;
@@ -86,19 +93,20 @@ function startPage() {
 
   function onSky(next) {
     const alone = sky.kites.length < 2;
-    before = new Map(sky.kites.map((kite) => [kite.id, kite]));
+    const first = !sky.kites.length;
     sky = next;
-    skyAt = performance.now();
+    silent = 0;
+    playback.push(next, performance.now());
     const server = sky.kites.find((kite) => kite.id === room.sessionId);
     if (!server) return;
-    if (mine) correct(mine, server, performance.now() - tuggedAt < TUG_ECHO_MS);
+    if (mine) owed = correct(mine, server, performance.now() - tuggedAt < TUG_ECHO_MS);
     else mine = { ...server, input };
-    if (alone !== sky.kites.length < 2 || !before.size) el('news').textContent = waitingText();
-    el('scores').replaceChildren(...topScores(sky.kites, room.sessionId).map(({ kite, place }) => {
-      const row = document.createElement('li');
-      row.textContent = `${place}. ${kite.name}${kite.id === room.sessionId ? ' (you)' : ''}  ✂ ${kite.score}`;
-      return row;
-    }));
+    if (alone !== sky.kites.length < 2 || first) rest();
+    const rows = topScores(sky.kites, room.sessionId).map(({ kite, place }) => (
+      `${place}. ${kite.name}${kite.id === room.sessionId ? ' (you)' : ''}  ✂ ${kite.score}`));
+    if (rows.join('\n') === scores) return;
+    scores = rows.join('\n');
+    el('scores').replaceChildren(...rows.map((textContent) => Object.assign(document.createElement('li'), { textContent })));
   }
 
   function onCut({ by, cut }) {
@@ -120,7 +128,7 @@ function startPage() {
   }
 
   function shoutOut() {
-    if (!room || performance.now() - shoutedAt < SHOUT_SECONDS * 1000) return;
+    if (!room || away || performance.now() - shoutedAt < SHOUT_SECONDS * 1000) return;
     shoutedAt = performance.now();
     room.send('shout', favourite);
     el('shout').disabled = true;
@@ -182,7 +190,20 @@ function startPage() {
     try {
       const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name, design });
       room = joined;
-      room.reconnection.enabled = false; // the server does not hold places yet, so retries only delay the message
+      Object.assign(room.reconnection, { minUptime: 0, maxRetries: Infinity, backoff: (attempt) => Math.min(2000, attempt * 400) });
+      room.onDrop(() => {
+        if (away) return;
+        away = true;
+        giveUp = setTimeout(() => joined.leave(), COME_BACK_MS);
+        rest();
+      });
+      room.onReconnect(() => {
+        away = false;
+        silent = 0;
+        clearTimeout(giveUp);
+        room.send('input', input);
+        rest();
+      });
       room.send('input', input); // a button may already be held
       room.onMessage('sky', onSky);
       room.onMessage('cut', onCut);
@@ -201,26 +222,44 @@ function startPage() {
   watchInput(window, buttons, (next) => {
     input = next;
     if (mine) mine.input = next;
-    room?.send('input', next);
+    if (!away) room?.send('input', next);
+    if (mine && next.release && !released) {
+      released = true;
+      rest();
+    }
   }, {
     tug() {
-      if (!mine || mine.down) return;
+      if (!mine || mine.down || away) return;
       tuggedAt = performance.now();
       tug(mine);
       sound.tug();
       room?.send('tug');
+      if (++tugs !== 3 || localStorage.getItem('learned')) return;
+      localStorage.setItem('learned', 'yes');
+      released = true;
+      tell('Well flown! Now cross a rival’s string, then pull to cut it', 6000);
     },
     shout: shoutOut,
   });
+
+  // Closing the page gives the place to someone else at once.
+  window.addEventListener('pagehide', () => room?.leave());
 
   let lastFrame = performance.now();
   function frame(now) {
     const dt = frameTime(Math.max(0, now - lastFrame) / 1000);
     lastFrame = now;
-    if (mine && !mine.down) stepKite(mine, sky.wind, dt);
+    if (mine?.down) mine.down = Math.max(0.01, mine.down - dt);
+    else if (mine && !away) {
+      stepKite(mine, sky.wind, dt);
+      settle(mine, owed, dt);
+    }
+    if (room && !away && (silent += dt) > SILENCE_SECONDS) {
+      silent = 0;
+      room.connection.close(Colyseus.CloseCode.MAY_TRY_RECONNECT); // does not wait for the dead connection to answer
+    }
     sound.frame(mine, dt);
-    const t = Math.min(1, Math.max(0, now - skyAt) / SNAPSHOT_MS);
-    const kites = sky.kites.map((kite) => (kite.id === mine?.id ? mine : between(before.get(kite.id), kite, t)));
+    const kites = playback.at(now).map((kite) => (kite.id === mine?.id ? mine : kite));
     view.draw({ kites, me: mine?.id, wind: sky.wind, dt });
     requestAnimationFrame(frame);
   }

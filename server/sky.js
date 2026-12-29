@@ -7,6 +7,7 @@ const WIND = 1;
 // Every second roof, filled from the middle so early players start close together.
 const PLACES = [50, 52, 48, 54, 46, 56, 44, 58, 42, 60];
 
+const COME_BACK_SECONDS = 20;
 const DESIGNS = [...Array(12).keys()];
 
 export class Sky extends Room {
@@ -47,17 +48,29 @@ export class Sky extends Room {
     }));
   }
 
+  // A dropped player keeps their roof and score for a while. Until they return, nobody sees or cuts their kite.
+  onDrop(client) {
+    const kite = this.kites.get(client.sessionId);
+    if (!kite) return;
+    Object.assign(kite, { away: true, input: {}, reel: 0, crossed: false });
+    this.allowReconnection(client, COME_BACK_SECONDS);
+  }
+
+  onReconnect(client) {
+    Object.assign(this.kites.get(client.sessionId), { away: false, safe: 2 });
+  }
+
   onLeave(client) {
     this.kites.delete(client.sessionId);
     this.shoutedAt.delete(client.sessionId);
   }
 
   step() {
-    const kites = [...this.kites.values()];
+    const kites = [...this.kites.values()].filter((kite) => !kite.away);
     for (const kite of kites) if (kite.down === 0) stepKite(kite, WIND);
     for (const cut of stepFight(kites)) this.broadcast('cut', cut);
     if (++this.steps % 2 === 0) {
-      this.broadcast('sky', { wind: WIND, kites: kites.map(({ input, recent, ...shown }) => shown) });
+      this.broadcast('sky', { time: (this.steps * 1000) / 30, wind: WIND, kites: kites.map(({ input, recent, away, ...shown }) => shown) });
     }
   }
 }
