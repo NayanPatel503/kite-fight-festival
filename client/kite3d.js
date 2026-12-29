@@ -1,32 +1,12 @@
 import * as THREE from 'three';
+import { DESIGNS, paintKite } from './designs.js';
 
-const COLOURS = [['#ffb81f', '#d92b4b'], ['#1fc8b0', '#fff1c9'], ['#ff4f7d', '#ffd23f'], ['#7bd13f', '#1d5fa8'], ['#3f9dff', '#ff7a2f'], ['#f7f2e8', '#c2264b'],
-  ['#a35cff', '#ffe14d'], ['#ff7a2f', '#fff1c9'], ['#20304f', '#ff4f7d'], ['#d92b4b', '#f7f2e8']];
-export const coloursOf = (kite) => COLOURS[(kite.roof / 2) % COLOURS.length];
+export const colourOf = (kite) => DESIGNS[kite.design].colour;
 
-// Paper pattern with bamboo sticks, drawn once per kite.
-function paper([main, second], style) {
+function paper(kite) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
-  const c = canvas.getContext('2d');
-  c.fillStyle = main;
-  c.fillRect(0, 0, 256, 256);
-  c.fillStyle = second;
-  if (style % 3 === 0) {
-    c.beginPath(); c.moveTo(0, 128); c.lineTo(128, 0); c.lineTo(128, 256); c.fill();
-  } else if (style % 3 === 1) {
-    for (const y of [70, 150]) { c.beginPath(); c.moveTo(0, y); c.lineTo(128, y - 40); c.lineTo(256, y); c.lineTo(256, y + 30); c.lineTo(128, y - 10); c.lineTo(0, y + 30); c.fill(); }
-  } else {
-    c.beginPath(); c.arc(128, 118, 46, 0, Math.PI * 2); c.fill();
-    c.fillStyle = main;
-    c.beginPath(); c.arc(128, 118, 24, 0, Math.PI * 2); c.fill();
-  }
-  c.strokeStyle = '#5a3418';
-  c.lineWidth = 5;
-  c.beginPath();
-  c.moveTo(128, 0); c.lineTo(128, 256);
-  c.moveTo(0, 128); c.quadraticCurveTo(128, 20, 256, 128);
-  c.stroke();
+  paintKite(canvas.getContext('2d'), kite.design);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -58,7 +38,11 @@ function diamond() {
 }
 
 const DIAMOND = diamond();
-const RIBBON = new THREE.PlaneGeometry(0.1, 1.5, 1, 14).translate(0, -1.7, 0);
+const RIBBON = new THREE.PlaneGeometry(0.07, 0.9, 1, 12).translate(0, -1.55, 0);
+// The small paper fin at the foot of a patang.
+const FIN = new THREE.BufferGeometry();
+FIN.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.82, 0.01, 0.3, -1.22, 0.01, -0.3, -1.22, 0.01], 3));
+FIN.computeVertexNormals();
 const BODY = new THREE.CapsuleGeometry(0.27, 0.55, 4, 10);
 const HEAD = new THREE.SphereGeometry(0.19, 14, 10);
 const LIMB = new THREE.CapsuleGeometry(0.075, 0.5, 3, 8);
@@ -86,7 +70,7 @@ export function text(words, colour = '#fff5e6') {
   c.font = font;
   c.lineWidth = 9;
   c.lineJoin = 'round';
-  c.strokeStyle = '#1d1838';
+  c.strokeStyle = '#12202e';
   c.fillStyle = colour;
   c.strokeText(words, 12, 47);
   c.fillText(words, 12, 47);
@@ -99,21 +83,22 @@ export function text(words, colour = '#fff5e6') {
 
 export function makeKite(kite) {
   const group = new THREE.Group();
-  const map = paper(coloursOf(kite), kite.roof / 2);
+  const map = paper(kite);
   const sheet = new THREE.MeshStandardMaterial({
-    map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.42, roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide, transparent: true,
+    map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide, transparent: true,
   });
   const sheetTime = flutter(sheet, `
     transformed.z -= 0.34 * position.x * position.x;
     transformed.z += 0.05 * sin(time * 13.0 + position.y * 7.0) * abs(position.x);
     transformed.z += 0.03 * sin(time * 21.0 + position.x * 9.0) * max(0.0, -position.y);`);
-  const ribbon = new THREE.MeshStandardMaterial({ color: coloursOf(kite)[1], emissive: coloursOf(kite)[1], emissiveIntensity: 0.4, side: THREE.DoubleSide, transparent: true });
+  const ribbon = new THREE.MeshStandardMaterial({ color: colourOf(kite), emissive: colourOf(kite), emissiveIntensity: 0.3, side: THREE.DoubleSide, transparent: true });
   const ribbonTime = flutter(ribbon, `
-    float down = -0.95 - position.y;
+    float down = max(0.0, -1.1 - position.y) * step(abs(position.x), 0.1);
     transformed.x += 0.16 * down * sin(time * 7.0 - down * 5.0);
     transformed.z += 0.16 * down * cos(time * 5.0 - down * 4.0);`);
   const face = new THREE.Group();
-  face.add(new THREE.Mesh(DIAMOND, sheet), new THREE.Mesh(RIBBON, ribbon));
+  face.add(new THREE.Mesh(DIAMOND, sheet), new THREE.Mesh(RIBBON, ribbon), new THREE.Mesh(FIN, ribbon));
+  face.scale.x = 1.12; // a patang is a little wider than it is tall
   group.add(face);
   return {
     group,
@@ -140,7 +125,7 @@ export function makeString(colour) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(index);
-  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.45), side: THREE.DoubleSide, fog: false, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.6), side: THREE.DoubleSide, fog: false, toneMapped: false });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   return {
@@ -152,7 +137,7 @@ export function makeString(colour) {
         point.lerpVectors(from, to, t);
         point.y -= sag * 4 * t * (1 - t);
         toCamera.subVectors(camera.position, point);
-        const half = Math.max(0.0012, toCamera.length() * 0.0016);
+        const half = Math.max(0.0012, toCamera.length() * 0.0012);
         across.crossVectors(along, toCamera).normalize().multiplyScalar(half);
         positions.set([point.x - across.x, point.y - across.y, point.z - across.z, point.x + across.x, point.y + across.y, point.z + across.z], i * 6);
       }
@@ -184,11 +169,11 @@ export function makePerson(colour) {
 }
 
 // The player's own hands with a charkhi, the reel used in Indian kite flying.
-export function makeHands(colours) {
+export function makeHands(colour) {
   const group = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ color: '#8a5228', roughness: 0.6 });
-  const thread = new THREE.MeshStandardMaterial({ color: new THREE.Color(colours[0]).lerp(new THREE.Color('#ffffff'), 0.25), roughness: 0.8 });
-  const sleeve = new THREE.MeshLambertMaterial({ color: colours[1] });
+  const thread = new THREE.MeshStandardMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.25), roughness: 0.8 });
+  const sleeve = new THREE.MeshLambertMaterial({ color: '#f3ead8' });
   const reel = new THREE.Group();
   const roll = (radius, length, material, x) => {
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 24), material);

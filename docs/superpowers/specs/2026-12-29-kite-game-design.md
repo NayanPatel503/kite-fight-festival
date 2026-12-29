@@ -41,11 +41,12 @@ Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired b
       ▟▙  ▟███▙   \   ▟▙       /  ▟██▙     3D city, sunset
      ▟███████████▙   \     /   ▟████████▙
                        🧵✋                  your hands and reel
-     [ ◀ ][ ▶ ]                [ PULL ][ RELEASE ]
+     [ PULL ][ RELEASE ]                [ TUG ]
 
-- **View:** you look up from your own rooftop, with your hands and a spinning reel in front. The view turns to follow your kite. Every screen shows the same width, 90 degrees, so a bigger screen gives no advantage **(my call)**.
-- **Place:** a crowded Indian old city on a kite festival evening. Everything is made in code; no photos or bought models.
-- **Kites:** shiny paper that bends and flutters, on a string that curves naturally and pulls straight when crossed.
+- **View:** you look out over the city from above, with your hands and a spinning charkhi in front. The view turns to follow your kite. Every screen shows the same width, 90 degrees **(my call)**.
+- **Place:** a real photo of old Jodhpur by Daniel Villafruela (CC BY-SA 3.0, credited on the start screen). The owner chose a photo setting on 2026-12-29. An own rooftop photo can replace it later.
+- **Rivals:** each stands on their own rooftop in front of you.
+- **Kites:** the player picks one of 12 designs of our own before joining. They differ only in looks.
 - **Cuts:** sparks, a small camera shake, and the loser's kite tumbling away.
 - **Flying stays flat underneath:** all kites fly in one invisible sheet of sky that leans away from the rooftops. Strings therefore look crossed exactly when the rules say they are, for every player.
 - Detail drops by itself on slower phones.
@@ -73,19 +74,21 @@ All numbers here are starting values to tune by playing **(my call)**.
 
 **The sky:** a row of rooftops. Players stand on every second one. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. The row fills from the middle, unless an invite link places them near a friend.
 
-**Flying:**
-- Left and right steer the kite.
-- Holding Pull shortens the string, and the kite climbs fast.
-- Holding Release lengthens the string, and the wind carries the kite away.
-- With no buttons held, the kite floats and drifts slightly with the wind.
-- Keyboard: arrow keys to steer, W to pull, S to release, Space to shout.
+**Flying (changed 2026-12-29 to be like a real fighter kite):**
+- The kite's nose keeps turning by itself while the string is slack.
+- **Tug** (tap): a short, sharp pull. The kite darts where its nose points, then the nose turns the other way.
+- **Pull** (hold): the nose holds still, and the kite flies where it points while the string shortens.
+- **Release** (hold): the string lengthens, and the wind carries the kite.
+- Left alone, the kite settles downwind in the sky.
+- Keyboard: W or up to pull, S or down to release, Space to tug. The shout key is chosen in step 5.
+- A player with good timing can cross the sky in about 3 seconds with the wind and 7 against it.
 
 **Wind:** one direction and strength for the whole sky. It changes smoothly every 20 to 40 seconds, and an arrow shows it.
 
 **Cutting:**
 1. Each string is a straight line from the rooftop to the kite and starts with 100 strength.
-2. Crossing alone does no damage. Damage comes only from a string moving through Pull or Release, so every cut is something a player did. Steering does not count.
-3. The faster your string moves, the more your rival's string loses. Pull and Release count equally. A string that is itself moving takes half damage, so staying still is the weakest choice. A string at its shortest or longest limit counts as still.
+2. Crossing alone does no damage. Damage comes only from a string moving through Pull, Tug or Release, so every cut is something a player did.
+3. The faster your string moves, the more your rival's string loses. All three count equally. A string that is itself moving takes half damage, so staying still is the weakest choice. A string at its shortest or longest limit counts as still.
 4. A string at 0 snaps, and the player on the other side scores one cut.
 5. If both snap in the same server step, both players score.
 6. Every crossing counts at the same time. If several strings are crossing yours, the cut goes to the one that did the most damage in the last 2 seconds.
@@ -178,7 +181,7 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 
 **What free does not give:** guaranteed uptime, a custom web address, unlimited voice, or proven room for several full skies at once. The number of full skies one free server can hold is measured in step 3 and again on the real server in step 6.
 
-**Traffic:** measured at about 17 KB per second per player with 10 in a sky, which is roughly 440 GB a month for one sky that is full day and night.
+**Traffic:** measured at about 23 KB per second per player with 10 in a sky, which is roughly 600 GB a month for one sky that is full day and night.
 
 **If money is available later:** a DigitalOcean server is $12 to $18 a month, and the LiveKit Ship plan is $50 a month for 150,000 player-minutes.
 

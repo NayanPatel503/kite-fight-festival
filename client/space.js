@@ -1,19 +1,13 @@
 import { roofX, kitePos } from '../shared/flight.js';
 
-// 1 world unit is about a metre; the sky is 100 rooftops, each 6 units wide.
-const SCALE = 0.1;
+const SCALE = 0.07; // world units (about metres) per sky unit
 const LEAN = 1.6; // how far the sheet of sky leans away from the roofs
-export const ROOF_TOP = 12;
-const HAND_HEIGHT = 1.4;
-const BACK = 4.5; // camera distance behind the hands
+const BACK = 18; // the player looks out from behind and above the row of roofs
+const ABOVE = 2.6;
 export const H_FOV = 90;
 
 // Kites fly in one flat sheet, so strings look crossed exactly when the rules say so.
-export const toWorld = (x, y) => ({
-  x: x * SCALE,
-  y: ROOF_TOP + HAND_HEIGHT + y * SCALE,
-  z: -y * SCALE * LEAN,
-});
+export const toWorld = (x, y) => ({ x: x * SCALE, y: y * SCALE, z: -y * SCALE * LEAN });
 
 export function crossingPoint(a, b) {
   const [p, q] = [kitePos(a), kitePos(b)];
@@ -23,14 +17,43 @@ export function crossingPoint(a, b) {
   return { x: ax + dx * t, y: p.y * t };
 }
 
-// Behind the player's hands, turned most of the way to the kite. Yaw is positive to the right.
-export function cameraPose(roof, kiteAt) {
-  const hands = toWorld(roof, 0);
-  const target = toWorld(kiteAt.x, kiteAt.y);
-  const yaw = 0.8 * Math.atan2(target.x - hands.x, hands.z - target.z);
-  const x = hands.x - Math.sin(yaw) * BACK;
-  const z = hands.z + Math.cos(yaw) * BACK;
-  const y = hands.y + 0.35;
-  const pitch = 0.5 * Math.atan2(target.y - y, Math.hypot(target.x - x, target.z - z));
+// The eye stays put and only turns, so the city photo behind never slides. Yaw is positive to the right.
+export function cameraPose(kite) {
+  const tip = kitePos(kite);
+  const target = toWorld(tip.x, tip.y);
+  const [x, y, z] = [toWorld(roofX(kite), 0).x, ABOVE, BACK];
+  const yaw = 0.7 * Math.atan2(target.x - x, z - target.z);
+  const pitch = 0.5 * Math.atan2(target.y - y, Math.hypot(target.x - x, target.z - z)) - 0.03;
   return { x, y, z, yaw, pitch };
+}
+
+const axes = ({ yaw, pitch }) => ({
+  right: [Math.cos(yaw), 0, Math.sin(yaw)],
+  up: [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch)],
+  ahead: [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)],
+});
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+// Where a point appears: x and y are distances from the middle of the picture, one unit ahead of the eye.
+export function onScreen(cam, p) {
+  const { right, up, ahead } = axes(cam);
+  const d = [p.x - cam.x, p.y - cam.y, p.z - cam.z];
+  const depth = dot(d, ahead);
+  return { x: dot(d, right) / depth, y: dot(d, up) / depth, ahead: depth };
+}
+
+// The hands sit close to the eye, on the player's string carried on past its start, so the
+// string they hold covers the real one exactly. `tall` is half the picture height.
+export function handPoint(cam, kite, tall) {
+  const tip = kitePos(kite);
+  const start = onScreen(cam, toWorld(roofX(kite), 0));
+  const end = onScreen(cam, toWorld(tip.x, tip.y));
+  const [dx, dy] = [start.x - end.x, start.y - end.y];
+  const down = dy < -1e-6 ? (-0.62 * tall - end.y) / dy : Infinity;
+  const sideways = Math.abs(dx) > 1e-6 ? (Math.sign(dx) * 0.6 - end.x) / dx : Infinity;
+  const t = Math.min(down, sideways);
+  const [x, y] = [end.x + dx * t, end.y + dy * t];
+  const { right, up, ahead } = axes(cam);
+  const at = (i) => (right[i] * x + up[i] * y + ahead[i]) * 1.05;
+  return { x: cam.x + at(0), y: cam.y + at(1), z: cam.z + at(2) };
 }

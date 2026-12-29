@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2350; color: #fff5e6;
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb6c4; color: #fff5e6;
     font: 600 16px/1.4 system-ui, sans-serif; overscroll-behavior: none; }
   [hidden] { display: none !important; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
@@ -15,31 +15,45 @@
   button { cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 3px solid #fff5e6; outline-offset: 2px; }
 
-  #start { position: fixed; inset: 0; margin: auto; width: min(22rem, 90vw); height: fit-content;
-    padding: 1.25rem 1.5rem; display: grid; gap: .75rem; background: #1d1838ee; border-radius: 20px; }
-  #start h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; }
-  #start p { margin: 0; font-weight: 400; }
-  #start input { width: 100%; padding: .7rem .9rem; border: 2px solid #a08fc9; background: #fff5e6; color: #1d1838; }
-  #start button { padding: .8rem; border: 0; background: #ffc53d; color: #1d1838; font-size: 1.1rem; }
+  #start { position: fixed; inset: 0; margin: auto; width: min(44rem, 94vw); height: fit-content; max-height: 96dvh; overflow: auto;
+    padding: 1rem 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1.6rem; align-items: start;
+    background: #12202ee8; border-radius: 20px; }
+  #start h1 { margin: 0; font-size: 1.7rem; line-height: 1.1; }
+  #start p { margin: 0; font-weight: 400; font-size: .92rem; }
+  .side { display: grid; gap: .55rem; }
+  #name { width: 100%; padding: .6rem .8rem; border: 2px solid #7ea6cf; background: #fff5e6; color: #12202e; }
+  #play { padding: .7rem; border: 0; background: #ffc53d; color: #12202e; font-size: 1.1rem; }
   #problem { color: #ffc53d; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { padding: 0 0 .4rem; }
+  #designs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+  #designs label { position: relative; padding: .3rem; border: 3px solid transparent; border-radius: 12px; cursor: pointer; }
+  #designs label:has(:checked) { border-color: #ffc53d; background: #ffffff1f; }
+  #designs label:has(:focus-visible) { outline: 3px solid #fff5e6; }
+  #designs input { position: absolute; opacity: 0; }
+  #designs canvas { position: static; display: block; width: 100%; height: auto; aspect-ratio: 1.12; }
+  #credit { grid-column: 1 / -1; font-size: .72rem !important; opacity: .8; }
+  #credit a { color: inherit; }
+  @media (max-width: 34rem) { #start { grid-template-columns: 1fr; } #designs { grid-template-columns: repeat(6, 1fr); } }
 
   #scores { position: fixed; top: max(.6rem, env(safe-area-inset-top)); left: max(.8rem, env(safe-area-inset-left));
-    margin: 0; padding: .4rem .8rem; list-style: none; background: #1d1838b0; border-radius: 12px; }
+    margin: 0; padding: .4rem .8rem; list-style: none; background: #12202eb0; border-radius: 12px; }
   #news { position: fixed; top: max(.6rem, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-    margin: 0; padding: .4rem 1rem; background: #1d1838b0; border-radius: 12px; }
+    margin: 0; padding: .4rem 1rem; background: #12202eb0; border-radius: 12px; }
   #wind { position: fixed; top: max(.6rem, env(safe-area-inset-top)); right: max(.8rem, env(safe-area-inset-right));
-    margin: 0; padding: .4rem .8rem; background: #1d1838b0; border-radius: 12px; }
+    margin: 0; padding: .4rem .8rem; background: #12202eb0; border-radius: 12px; }
   #news:empty { display: none; }
 
   #controls div { position: fixed; bottom: max(.8rem, env(safe-area-inset-bottom)); display: flex; gap: .7rem; }
   #controls div:first-child { left: max(.8rem, env(safe-area-inset-left)); }
   #controls div:last-child { right: max(.8rem, env(safe-area-inset-right)); }
   #controls button { min-width: 72px; height: 68px; padding: 0 .9rem; border: 2px solid #fff5e680;
-    background: #1d1838c0; color: #fff5e6; touch-action: none; user-select: none; -webkit-user-select: none;
+    background: #12202ec0; color: #fff5e6; touch-action: none; user-select: none; -webkit-user-select: none;
     -webkit-touch-callout: none; }
-  #controls button:active { background: #ffc53d; color: #1d1838; }
+  #controls #tug { min-width: 116px; height: 92px; font-size: 1.35rem; border-radius: 24px; }
+  #controls button:active { background: #ffc53d; color: #12202e; }
 
-  #turn { display: none; position: fixed; inset: 0; place-items: center; background: #2b2350; font-size: 1.3rem; }
+  #turn { display: none; position: fixed; inset: 0; place-items: center; background: #12202e; font-size: 1.3rem; }
   @media (orientation: portrait) and (pointer: coarse) { body.playing #turn { display: grid; } }
 </style>
 </head>
@@ -47,12 +61,16 @@
 <canvas id="sky" aria-label="The sky with both kites"></canvas>
 
 <form id="start">
-  <h1>Kite Fight</h1>
-  <p>Cross your rival's string, then pull or release to cut it. A still string is the easiest to cut.</p>
-  <label for="name">Your name</label>
-  <input id="name" maxlength="16" required autocomplete="nickname">
-  <p id="problem" role="alert" hidden></p>
-  <button id="play">Play</button>
+  <div class="side">
+    <h1>Kite Fight</h1>
+    <p>Your kite's nose keeps turning. <b>Tug</b> when it points where you want to go. Cross a rival's string, then pull or release to cut it.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" required autocomplete="nickname">
+    <p id="problem" role="alert" hidden></p>
+    <button id="play">Play</button>
+  </div>
+  <fieldset><legend>Pick your kite</legend><div id="designs"></div></fieldset>
+  <p id="credit">City photo: <a href="https://commons.wikimedia.org/wiki/File:Jodhpur-Mehrangarh_Fort-29-Brahmani_Puri-20131011.jpg" target="_blank" rel="noopener">Daniel Villafruela</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>, resized and split</p>
 </form>
 
 <div id="game" hidden>
@@ -60,8 +78,8 @@
   <p id="news" role="status"></p>
   <p id="wind">Wind <span aria-label="to the right">➜</span></p>
   <div id="controls">
-    <div><button type="button" id="left" aria-label="Left">◀</button><button type="button" id="right" aria-label="Right">▶</button></div>
     <div><button type="button" id="pull">Pull</button><button type="button" id="release">Release</button></div>
+    <div><button type="button" id="tug">Tug</button></div>
   </div>
 </div>
 

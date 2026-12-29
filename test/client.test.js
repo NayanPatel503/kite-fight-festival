@@ -5,22 +5,43 @@ import { cutText, frameTime, topScores } from '../client/main.js';
 
 function setup() {
   const target = new EventTarget();
-  const buttons = Object.fromEntries(['left', 'right', 'pull', 'release'].map((k) => [k, new EventTarget()]));
+  const buttons = Object.fromEntries(['pull', 'release', 'tug'].map((k) => [k, new EventTarget()]));
   const seen = [];
-  watchInput(target, buttons, (input) => seen.push(input));
+  let tugs = 0;
+  watchInput(target, buttons, (input) => seen.push(input), () => { tugs++; });
   const fire = (on, type, props) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
-  return { target, buttons, seen, fire, last: () => seen.at(-1) };
+  return { target, buttons, seen, fire, last: () => seen.at(-1), tugs: () => tugs };
 }
-const none = { left: false, right: false, pull: false, release: false };
+const none = { pull: false, release: false };
 
-test('arrow keys steer, W pulls, S releases', () => {
-  for (const [code, action] of Object.entries({ ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'pull', KeyS: 'release' })) {
+test('W or up pulls, S or down releases', () => {
+  for (const [code, action] of Object.entries({ KeyW: 'pull', ArrowUp: 'pull', KeyS: 'release', ArrowDown: 'release' })) {
     const { target, fire, last } = setup();
     fire(target, 'keydown', { code });
     assert.deepEqual(last(), { ...none, [action]: true });
     fire(target, 'keyup', { code });
     assert.deepEqual(last(), none);
   }
+});
+
+test('each press of space or the button is one tug, however long it is held', () => {
+  const { target, buttons, fire, tugs, seen } = setup();
+  fire(target, 'keydown', { code: 'Space' });
+  fire(target, 'keydown', { code: 'Space', repeat: true });
+  fire(target, 'keyup', { code: 'Space' });
+  fire(buttons.tug, 'pointerdown', { pointerId: 1 });
+  fire(buttons.tug, 'pointerup', { pointerId: 1 });
+  assert.equal(tugs(), 2);
+  assert.equal(seen.length, 0);
+});
+
+test('a player can tug while releasing', () => {
+  const { buttons, fire, last, tugs } = setup();
+  fire(buttons.release, 'pointerdown', { pointerId: 1 });
+  fire(buttons.tug, 'pointerdown', { pointerId: 2 });
+  fire(buttons.tug, 'pointerup', { pointerId: 2 });
+  assert.equal(tugs(), 1);
+  assert.deepEqual(last(), { ...none, release: true });
 });
 
 test('holding a key does not repeat onChange', () => {
@@ -31,19 +52,10 @@ test('holding a key does not repeat onChange', () => {
   assert.equal(seen.length, 1);
 });
 
-test('two buttons can be held at once', () => {
-  const { buttons, fire, last } = setup();
-  fire(buttons.right, 'pointerdown', { pointerId: 1 });
-  fire(buttons.pull, 'pointerdown', { pointerId: 2 });
-  assert.deepEqual(last(), { ...none, right: true, pull: true });
-  fire(buttons.right, 'pointerup', { pointerId: 1 });
-  assert.deepEqual(last(), { ...none, pull: true });
-});
-
 test('losing focus lets go of everything', () => {
   const { target, buttons, fire, last } = setup();
   fire(target, 'keydown', { code: 'KeyW' });
-  fire(buttons.right, 'pointerdown', { pointerId: 1 });
+  fire(buttons.release, 'pointerdown', { pointerId: 1 });
   fire(target, 'blur');
   assert.deepEqual(last(), none);
 });

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { stringsCross } from '../shared/fight.js';
-import { ROOFS, ROOF_GAP, kitePos, roofX } from '../shared/flight.js';
-import { H_FOV, cameraPose, crossingPoint, toWorld } from './space.js';
-import { buildCity } from './city.js';
-import { coloursOf, makeHands, makeKite, makePerson, makeString, text } from './kite3d.js';
+import { kitePos, newKite, roofX } from '../shared/flight.js';
+import { H_FOV, cameraPose, crossingPoint, handPoint, toWorld } from './space.js';
+import { buildPlace } from './place.js';
+import { colourOf, makeHands, makeKite, makePerson, makeString, text } from './kite3d.js';
 
 const vec = ({ x, y, z }) => new THREE.Vector3(x, y, z);
 const DETAIL = [2, 1.5, 1, 0.75]; // screen sharpness steps, dropped on slow phones
@@ -60,22 +60,22 @@ function makeSparks(scene) {
 
 function makeActor(scene, kite, isMe) {
   const paper = makeKite(kite);
-  const string = makeString(coloursOf(kite)[0]);
+  const string = makeString(colourOf(kite));
   const label = isMe ? text('You', '#ffe14d') : text(kite.name);
   const bar = (color) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false, fog: false, toneMapped: false, sizeAttenuation: false }));
     sprite.center.set(0, 0.5);
     return sprite;
   };
-  const [back, fill] = [bar('#1d1838'), bar('#8fd14f')];
+  const [back, fill] = [bar('#12202e'), bar('#8fd14f')];
   back.scale.set(0.15, 0.022, 1);
   label.renderOrder = isMe ? 8 : 5;
   back.renderOrder = 6;
   fill.renderOrder = 7;
-  const person = isMe ? null : makePerson(coloursOf(kite)[0]);
+  const person = isMe ? null : makePerson(colourOf(kite));
   if (person) {
     const stand = toWorld(roofX(kite), 0);
-    person.group.position.set(stand.x, stand.y - 1.4, 0.45);
+    person.group.position.set(stand.x, stand.y - 1.36, 0.45);
     scene.add(person.group);
   }
   scene.add(paper.group, string.mesh, label, back, fill);
@@ -95,12 +95,13 @@ function makeActor(scene, kite, isMe) {
 export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1200);
   camera.rotation.order = 'YXZ';
-  const city = buildCity(scene);
+  const place = buildPlace(scene);
+  const nobody = newKite({ id: null, name: '', roof: 51 }); // the view before joining
   const sparks = makeSparks(scene);
   const actors = new Map();
   let hands = null;
@@ -119,7 +120,7 @@ export function createView(canvas) {
     if (slow.seconds < 1.5) return;
     if (slow.frames / slow.seconds < 45) {
       if (detail < DETAIL.length - 1) detail++;
-      else city.sun.castShadow = false;
+      else place.sun.castShadow = false;
     }
     slow = { frames: 0, seconds: 0 };
   }
@@ -137,12 +138,12 @@ export function createView(canvas) {
   }
 
   function aim(mine, dt) {
-    const pose = mine
-      ? cameraPose(roofX(mine), kitePos(mine))
-      : { ...cameraPose((ROOFS * ROOF_GAP) / 2, { x: (ROOFS * ROOF_GAP) / 2, y: 260 }), yaw: Math.sin(time * 0.08) * 0.35 };
-    if (!look || Math.abs(look.x - pose.x) > 12) look = pose;
+    const goal = mine
+      ? cameraPose(mine)
+      : { ...cameraPose(nobody), yaw: Math.sin(time * 0.08) * 0.3 };
+    if (!look || Math.abs(look.x - goal.x) > 12) look = goal;
     const ease = 1 - Math.exp(-dt * 6);
-    for (const key of Object.keys(pose)) look[key] += (pose[key] - look[key]) * ease;
+    for (const key of Object.keys(goal)) look[key] += (goal[key] - look[key]) * ease;
     shake = Math.max(0, shake - dt * 1.6);
     const jolt = shake * shake * 0.05;
     camera.position.set(look.x, look.y, look.z);
@@ -150,40 +151,42 @@ export function createView(canvas) {
     camera.updateMatrixWorld();
   }
 
-  // Hands sit on the line from the eye to the real start of the string, so the string looks right.
   function holdReel(mine, dt) {
     if (handsOf !== mine?.id) {
       if (hands) scene.remove(hands.group);
-      hands = mine ? makeHands(coloursOf(mine)) : null;
+      hands = mine ? makeHands(colourOf(mine)) : null;
       handsOf = mine?.id;
       if (hands) scene.add(hands.group);
     }
     if (!hands) return null;
-    const at = vec(toWorld(roofX(mine), 0)).sub(camera.position).normalize().multiplyScalar(1.05).add(camera.position);
+    const at = vec(handPoint(look, mine, Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
     hands.group.position.copy(at);
-    hands.group.rotation.y = camera.rotation.y;
+    // A pull draws the hands back sharply.
+    const strain = Math.max(0, -mine.reel) / 140;
+    hands.group.position.y -= strain * 0.05;
+    hands.group.rotation.set(strain * 0.35, camera.rotation.y, 0, 'YXZ');
     hands.update(dt, mine.down ? 0 : mine.reel, time);
     return at;
   }
 
-  function place(actor, kite, wind, dt, start) {
+  function pose(actor, kite, wind, dt, start) {
     const at = vec(toWorld(...Object.values(kitePos(kite))));
     const gone = kite.down ? 3 - kite.down : 0;
-    at.x += wind * gone * 9;
+    at.x += wind * gone * 6;
     at.y -= gone * gone * 1.6;
     at.z -= gone * 4;
     const { paper, string, label, back, fill } = actor;
-    const size = 1.5 + at.distanceTo(camera.position) * 0.022;
+    const size = 0.9 + at.distanceTo(camera.position) * 0.034;
     paper.group.position.copy(at);
     paper.group.scale.setScalar(size);
     paper.group.lookAt(camera.position);
-    paper.face.rotation.set(kite.down ? gone * 2.6 : -0.25, kite.down ? gone * 1.7 : 0, -kite.a * 0.6 - kite.va * 0.35 + Math.sin(time * 2.3 + kite.roof) * 0.05);
+    paper.face.rotation.set(kite.down ? gone * 2.6 : -0.25, kite.down ? gone * 1.7 : 0, -kite.nose + Math.sin(time * 5 + kite.roof) * 0.04);
     paper.update(time, kite.safe > 0 ? 0.45 : 1);
 
     const slack = kite.crossed ? 0 : 1 - Math.min(1, Math.abs(kite.reel) / 140) * 0.7;
     actor.sag += (slack - actor.sag) * Math.min(1, dt * 9);
-    if (kite.down) string.update(at.clone().add(new THREE.Vector3(-wind * 3, -9 + Math.sin(time * 5), 2)), at, 1.2, camera);
-    else string.update(start ?? vec(toWorld(roofX(kite), 0)), at, actor.sag * kite.len * 0.0045, camera);
+    if (kite.down) string.update(at.clone().add(new THREE.Vector3(-wind * 2, -6 + Math.sin(time * 5), 1.5)), at, 0.8, camera);
+    else string.update(start ?? vec(toWorld(roofX(kite), 0)), at, actor.sag * kite.len * 0.003, camera);
 
     label.position.copy(at).y += size * 1.5;
     const showBar = !kite.down && (kite.crossed || kite.str < 100);
@@ -217,7 +220,7 @@ export function createView(canvas) {
       }
       for (const kite of kites) {
         if (!actors.has(kite.id)) actors.set(kite.id, makeActor(scene, kite, kite.id === me));
-        place(actors.get(kite.id), kite, wind, dt, kite.id === me ? reelAt : null);
+        pose(actors.get(kite.id), kite, wind, dt, kite.id === me ? reelAt : null);
       }
       const crossed = kites.filter((kite) => kite.crossed);
       crossed.forEach((a, i) => {
@@ -231,7 +234,7 @@ export function createView(canvas) {
         }
       });
       sparks.update(dt);
-      city.update(time, camera);
+      place.update(time, camera);
       renderer.render(scene, camera);
     },
   };

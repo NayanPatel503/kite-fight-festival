@@ -1,6 +1,6 @@
-const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'pull', KeyS: 'release' };
+const KEYS = { KeyW: 'pull', ArrowUp: 'pull', KeyS: 'release', ArrowDown: 'release', Space: 'tug' };
 
-export function watchInput(target, buttons, onChange) {
+export function watchInput(target, { tug, ...buttons }, onChange, onTug) {
   const held = new Map(); // what is pressing -> action, so a key and a finger can overlap
   let last = '';
 
@@ -16,6 +16,10 @@ export function watchInput(target, buttons, onChange) {
   target.addEventListener('keydown', (e) => {
     if (!KEYS[e.code] || e.ctrlKey || e.metaKey || e.target.tagName === 'INPUT') return;
     e.preventDefault();
+    if (KEYS[e.code] === 'tug') {
+      if (!e.repeat) onTug();
+      return;
+    }
     held.set(e.code, KEYS[e.code]);
     update();
   });
@@ -28,8 +32,15 @@ export function watchInput(target, buttons, onChange) {
     update();
   });
 
+  tug.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    onTug();
+  });
+  tug.addEventListener('contextmenu', (e) => e.preventDefault());
+
   for (const [action, button] of Object.entries(buttons)) {
     button.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); // keeps keyboard focus off the button, or space would press it
       button.setPointerCapture?.(e.pointerId);
       held.set(e.pointerId, action);
       update();

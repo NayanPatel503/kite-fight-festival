@@ -1,10 +1,12 @@
 import { Room } from 'colyseus';
-import { newKite, stepKite } from '../shared/flight.js';
+import { newKite, stepKite, tug } from '../shared/flight.js';
 import { stepFight } from '../shared/fight.js';
 
 const WIND = 1;
 // Every second roof, filled from the middle so early players start close together.
 const PLACES = [50, 52, 48, 54, 46, 56, 44, 58, 42, 60];
+
+const DESIGNS = [...Array(12).keys()];
 
 export class Sky extends Room {
   maxClients = PLACES.length;
@@ -16,11 +18,13 @@ export class Sky extends Room {
       const kite = this.kites.get(client.sessionId);
       if (!kite) return;
       kite.input = {
-        left: pressed?.left === true,
-        right: pressed?.right === true,
         pull: pressed?.pull === true,
         release: pressed?.release === true,
       };
+    });
+    this.onMessage('tug', (client) => {
+      const kite = this.kites.get(client.sessionId);
+      if (kite) tug(kite);
     });
     this.setSimulationInterval(() => this.step(), 1000 / 30);
   }
@@ -30,6 +34,7 @@ export class Sky extends Room {
     this.kites.set(client.sessionId, newKite({
       id: client.sessionId,
       name: String(options?.name || 'Player'),
+      design: DESIGNS.includes(options?.design) ? options.design : 0,
       roof: PLACES.find((roof) => !taken.includes(roof)),
     }));
   }

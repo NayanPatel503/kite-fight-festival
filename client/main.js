@@ -1,8 +1,10 @@
-import { stepKite } from '../shared/flight.js';
+import { stepKite, tug } from '../shared/flight.js';
+import { DESIGNS, thumbnail } from './designs.js';
 import { createView } from './view.js';
 import { watchInput } from './input.js';
 
 const SNAPSHOT_MS = 1000 / 15;
+const TUG_ECHO_MS = 500; // how long our own tug may be ahead of the server
 
 // Seconds to move this frame. Capped, so a paused tab does not fast-forward.
 export const frameTime = (elapsed) => Math.min(elapsed, 1 / 6);
@@ -22,16 +24,17 @@ export const topScores = (kites, me) => [...kites]
 const mix = (from, to, t) => from + (to - from) * t;
 
 // Nudge our own predicted kite towards what the server says.
-function correct(mine, server) {
+function correct(mine, server, tuggedLately) {
   const jump = Math.abs(mine.len - server.len) > 60 || (mine.down > 0) !== (server.down > 0);
-  const { a, va, len, reel, ...exact } = server;
+  const { a, va, len, reel, nose, turn, tug: tugLeft, ...exact } = server;
   Object.assign(mine, exact);
-  for (const key of ['a', 'va', 'len', 'reel']) mine[key] = mix(mine[key], server[key], jump ? 1 : 0.1);
+  if (jump || !tuggedLately) Object.assign(mine, { turn, tug: tugLeft });
+  for (const key of ['a', 'va', 'len', 'reel', 'nose']) mine[key] = mix(mine[key], server[key], jump ? 1 : 0.1);
 }
 
 function between(before, now, t) {
   if (!before || (before.down > 0) !== (now.down > 0)) return now;
-  return { ...now, a: mix(before.a, now.a, t), len: mix(before.len, now.len, t), down: mix(before.down, now.down, t) };
+  return { ...now, a: mix(before.a, now.a, t), len: mix(before.len, now.len, t), nose: mix(before.nose, now.nose, t), down: mix(before.down, now.down, t) };
 }
 
 function startPage() {
@@ -46,7 +49,7 @@ function startPage() {
     el('play').disabled = true;
     return;
   }
-  const buttons = { left: el('left'), right: el('right'), pull: el('pull'), release: el('release') };
+  const buttons = { pull: el('pull'), release: el('release'), tug: el('tug') };
 
   let room = null;
   let mine = null;
@@ -55,6 +58,7 @@ function startPage() {
   let before = new Map();
   let skyAt = 0;
   let newsTimer;
+  let tuggedAt = -Infinity;
 
   const waitingText = () => (sky.kites.length < 2 ? 'Waiting for another player' : '');
   function tell(text) {
@@ -82,7 +86,7 @@ function startPage() {
     skyAt = performance.now();
     const server = sky.kites.find((kite) => kite.id === room.sessionId);
     if (!server) return;
-    if (mine) correct(mine, server);
+    if (mine) correct(mine, server, performance.now() - tuggedAt < TUG_ECHO_MS);
     else mine = { ...server, input };
     if (alone !== sky.kites.length < 2 || !before.size) el('news').textContent = waitingText();
     el('scores').replaceChildren(...topScores(sky.kites, room.sessionId).map(({ kite, place }) => {
@@ -98,14 +102,25 @@ function startPage() {
     tell(cutText({ by, cut }, room.sessionId, name));
   }
 
+  const savedDesign = Number(localStorage.getItem('design')) || 0;
+  el('designs').append(...DESIGNS.map(({ name }, i) => {
+    const choice = document.createElement('label');
+    choice.title = name;
+    const radio = Object.assign(document.createElement('input'), { type: 'radio', name: 'design', value: i, checked: i === savedDesign });
+    radio.setAttribute('aria-label', name);
+    choice.append(radio, thumbnail(i));
+    return choice;
+  }));
   el('name').value = localStorage.getItem('name') ?? '';
   el('start').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = el('name').value.trim();
+    const design = Number(new FormData(el('start')).get('design'));
     localStorage.setItem('name', name);
+    localStorage.setItem('design', design);
     el('play').disabled = true;
     try {
-      const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name });
+      const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name, design });
       room = joined;
       room.reconnection.enabled = false; // the server does not hold places yet, so retries only delay the message
       room.send('input', input); // a button may already be held
@@ -126,6 +141,11 @@ function startPage() {
     input = next;
     if (mine) mine.input = next;
     room?.send('input', next);
+  }, () => {
+    if (!mine || mine.down) return;
+    tuggedAt = performance.now();
+    tug(mine);
+    room?.send('tug');
   });
 
   let lastFrame = performance.now();

@@ -15,11 +15,11 @@ Open http://localhost:2567 in two windows, or on two devices.
 
 | Action | Keyboard | Phone |
 |---|---|---|
-| Steer | Left and right arrows | ◀ ▶ |
-| Pull | W | Pull |
-| Release | S | Release |
+| Tug: dart where the nose points | Space | Tug |
+| Pull | W or ↑ | Pull |
+| Release | S or ↓ | Release |
 
-Cross your rival's string, then pull or release to cut it. A still string takes the most damage.
+The kite's nose keeps turning. Tug when it points where you want to go. Cross a rival's string, then pull, tug or release to cut it. A still string takes the most damage.
 
 ## Test
 
@@ -34,3 +34,7 @@ To play with a slow connection, add delay. 100 gives a round trip of about 102 m
 Flight numbers are in `shared/flight.js`, and cutting numbers are at the top of `shared/fight.js`.
 
 The design and build plan are in `docs/superpowers/`.
+
+## Credits
+
+City photo: [Brahmani Puri, Jodhpur](https://commons.wikimedia.org/wiki/File:Jodhpur-Mehrangarh_Fort-29-Brahmani_Puri-20131011.jpg) by Daniel Villafruela, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), resized and split in two. The versions in `client/photos/` are under the same licence.

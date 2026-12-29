@@ -286,6 +286,12 @@ Added 2026-12-29 after the owner asked for 3D like Pipa Combate 4. Replaces `cli
 
 ---
 
+### Task 4C: Ten players, Jodhpur, real kite flying, kite picker
+
+Added and built on 2026-12-29 after the owner asked for a game closer to Pipa Combate 4 with about 10 players. It replaces the city in Task 4B, the left and right controls in Tasks 1 and 4, and the two-player limit in Task 3. The spec holds the current rules.
+
+---
+
 ### Task 5: Is it fun?
 
 **Files:** Modify values in `shared/flight.js` and `shared/fight.js` only if play shows a need; create `README.md`

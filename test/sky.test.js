@@ -8,8 +8,8 @@ const { server } = await import('../server/index.js');
 const LIMIT = { timeout: 5000 };
 const rooms = new Set();
 
-async function join(name) {
-  const room = await new Client('ws://localhost:25670').joinOrCreate('sky', { name });
+async function join(name, design) {
+  const room = await new Client('ws://localhost:25670').joinOrCreate('sky', { name, design });
   rooms.add(room);
   const watchers = new Set();
   room.onMessage('sky', (sky) => { for (const watch of [...watchers]) watch(sky); });
@@ -59,6 +59,20 @@ test('holding release lengthens my string', LIMIT, async () => {
   const room = await join('Asha');
   room.send('input', { release: true });
   await room.until((sky) => room.mine(sky).len > 220);
+});
+
+test('a tug darts my kite and turns its nose the other way', LIMIT, async () => {
+  const room = await join('Asha');
+  const before = room.mine(await room.until(() => true));
+  room.send('tug');
+  const after = room.mine(await room.until((sky) => room.mine(sky).len < 190));
+  assert.equal(after.turn, -before.turn);
+});
+
+test('everyone sees the kite I picked, and a wrong pick falls back to the first', LIMIT, async () => {
+  const [r1, r2, r3, r4] = [await join('A', 7), await join('B', 99), await join('C', 'x'), await join('D')];
+  const sky = await r1.until((s) => s.kites.length === 4);
+  assert.deepEqual([r1, r2, r3, r4].map((r) => r.mine(sky).design), [7, 0, 0, 0]);
 });
 
 test('empty and malformed input means no buttons', LIMIT, async () => {
