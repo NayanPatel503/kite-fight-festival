@@ -179,6 +179,18 @@ function startPage() {
     showSound();
     el('sound').blur();
   });
+  el('full').hidden = !document.fullscreenEnabled; // iPhones do not allow it
+  el('full').addEventListener('click', async () => {
+    el('full').blur(); // or the space key would press it again
+    if (document.fullscreenElement) return document.exitFullscreen();
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation.lock('landscape'); // Android turns the screen even with auto-rotate off
+    } catch { /* computers cannot turn the screen */ }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    el('full').setAttribute('aria-label', document.fullscreenElement ? 'Leave full screen' : 'Full screen');
+  });
   el('more').addEventListener('click', () => {
     el('shouts').hidden = !el('shouts').hidden;
     el('more').setAttribute('aria-expanded', !el('shouts').hidden);
