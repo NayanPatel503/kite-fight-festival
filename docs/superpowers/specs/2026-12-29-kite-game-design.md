@@ -108,8 +108,6 @@ Crossing strings spark, make a scraping sound and show a strength bar, so a cut 
 
 **Shout button (every sky):** tap for the last shout used, or tap the arrow beside it to choose from 8 Gujarati shouts, such as "Kapyo chhe!". Nearby players hear it and see a bubble over your kite. Shouting is always the player's choice; after a cut the button glows to invite one **(my call)**. Shouts are short recorded sounds, made on 2026-12-29 with a free computer voice trained on real Gujarati speakers. The owner can replace any of them with a real recording.
 
-**All sound is hidden for now (2026-12-29):** the owner did not like how it sounded. Shouts still show as bubbles.
-
 **Other sounds (added 2026-12-29):** when a kite is cut, a crowd calls "Kapyo chhe!"; the winner also hears a dhol and a paper horn, and the loser hears "Lapet lapet!". There is also wind, the reel, scraping strings, and far-off rooftop calls. A button turns all sound off. Built so far without mute-a-player or the "nearby" limit: with 10 players, everyone hears every shout, and far ones are quieter.
 
 **Live voice (private skies only):** off until you switch the microphone on, then hold a button to talk. You hear only the players near your kite, up to the 8 closest **(my call)**. If voice fails, the game carries on without it.

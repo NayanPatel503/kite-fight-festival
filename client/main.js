@@ -212,8 +212,7 @@ function startPage() {
     localStorage.setItem('name', name);
     localStorage.setItem('design', design);
     el('play').disabled = true;
-    // Sound is off until better recordings are ready. To bring it back: call sound.start() here,
-    // and remove `hidden` from #sound and the voice credit in index.html.
+    sound.start();
     try {
       const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name, design });
       room = joined;
