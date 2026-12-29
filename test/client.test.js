@@ -161,3 +161,36 @@ test('the score list shows the top three and always me', () => {
   assert.deepEqual(topScores(kites, 'k1').map((r) => [r.place, r.kite.id]), [[1, 'k2'], [2, 'k4'], [3, 'k0'], [5, 'k1']]);
   assert.deepEqual(topScores(kites, 'k2').map((r) => r.kite.id), ['k2', 'k4', 'k0']);
 });
+
+test('touching the left of the sky tugs, then pulls while held; the right side releases', async () => {
+  const { buttons: { sky }, fire, last, tugs } = setup();
+  sky.clientWidth = 800;
+  fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: 1, offsetX: 100 });
+  assert.equal(tugs(), 1);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(last(), { ...none, pull: true });
+  fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: 2, offsetX: 700 });
+  assert.deepEqual(last(), { pull: true, release: true });
+  fire(sky, 'pointerup', { pointerType: 'touch', pointerId: 1 });
+  assert.deepEqual(last(), { ...none, release: true });
+  fire(sky, 'pointercancel', { pointerType: 'touch', pointerId: 2 });
+  assert.deepEqual(last(), none);
+  assert.equal(tugs(), 1);
+});
+
+test('a quick touch on the left only tugs', async () => {
+  const { buttons: { sky }, fire, seen, tugs } = setup();
+  sky.clientWidth = 800;
+  fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: 1, offsetX: 100 });
+  fire(sky, 'pointerup', { pointerType: 'touch', pointerId: 1 });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(tugs(), 1);
+  assert.equal(seen.length, 0);
+});
+
+test('touching the sky does nothing when playing with buttons', () => {
+  const { buttons: { sky }, fire, seen, tugs } = setup({ mouse: false });
+  sky.clientWidth = 800;
+  for (const offsetX of [100, 700]) fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: offsetX, offsetX });
+  assert.equal(tugs() + seen.length, 0);
+});

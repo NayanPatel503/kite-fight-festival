@@ -50,9 +50,9 @@ function startPage() {
   let giveUp;
   let silent = 0;
   let scores = '';
-  // Phones have no mouse, so they always play with the buttons.
   const hasMouse = matchMedia('(any-pointer: fine)').matches;
-  let withMouse = hasMouse && localStorage.getItem('controls') !== 'buttons';
+  // On the sky itself, with a mouse or fingers, instead of the buttons. Phones start with the buttons.
+  let withMouse = (localStorage.getItem('controls') ?? (hasMouse ? 'mouse' : 'buttons')) === 'mouse';
   let released = false;
   let tugs = 0;
   let newsTimer;
@@ -64,8 +64,8 @@ function startPage() {
   function restingText() {
     if (away) return 'Weak connection. Bringing you back…';
     if (!localStorage.getItem('learned')) {
-      if (!released) return withMouse ? 'Hold the right mouse button to let your kite fly out' : 'Hold Release to let your kite fly out';
-      if (tugs < 3) return `${withMouse ? 'Click' : 'Tap Tug'} when the yellow tip points where you want to go`;
+      if (!released) return `Hold ${!withMouse ? 'Release' : hasMouse ? 'the right mouse button' : 'the right side'} to let your kite fly out`;
+      if (tugs < 3) return `${!withMouse ? 'Tap Tug' : hasMouse ? 'Click' : 'Tap the left side'} when the yellow tip points where you want to go`;
     }
     return sky.kites.length < 2 ? 'Waiting for another player' : '';
   }
@@ -159,8 +159,9 @@ function startPage() {
     el('settings').hidden = !open;
     el('gear').setAttribute('aria-expanded', open);
   }
-  el('gear').hidden = !hasMouse;
+  document.body.classList.toggle('phone', !hasMouse);
   el('gear').addEventListener('click', () => {
+    el('full-help').hidden = true;
     openSettings(el('settings').hidden);
     el('gear').blur();
   });
@@ -179,9 +180,13 @@ function startPage() {
     showSound();
     el('sound').blur();
   });
-  el('full').hidden = !document.fullscreenEnabled; // iPhones do not allow it
+  el('full').hidden = !!navigator.standalone; // opened from an iPhone's home screen, so already full
   el('full').addEventListener('click', async () => {
     el('full').blur(); // or the space key would press it again
+    if (!document.fullscreenEnabled) { // iPhones, and pages opened inside other apps
+      el('full-help').hidden = false;
+      return openSettings(true);
+    }
     if (document.fullscreenElement) return document.exitFullscreen();
     try {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' });

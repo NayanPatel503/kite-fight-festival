@@ -35,6 +35,8 @@ export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, ta
   });
   target.addEventListener('blur', () => {
     clearTimeout(pullStart);
+    touches.forEach((timer) => clearTimeout(timer));
+    touches.clear();
     held.clear();
     update();
   });
@@ -69,6 +71,31 @@ export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, ta
     held.delete(`mouse${e.button}`);
     update();
   });
+
+  // Fingers: the left half of the sky is the left mouse button, the right half is the right one.
+  const touches = new Map(); // finger -> the timer that turns its tug into a pull
+  sky.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !mouseOn()) return;
+    e.preventDefault(); // no pretend mouse click afterwards
+    if (e.offsetX < sky.clientWidth / 2) {
+      taps.tug();
+      touches.set(e.pointerId, setTimeout(() => {
+        held.set(e.pointerId, 'pull');
+        update();
+      }, HOLD_MS));
+    } else {
+      held.set(e.pointerId, 'release');
+      update();
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    sky.addEventListener(type, (e) => {
+      clearTimeout(touches.get(e.pointerId));
+      touches.delete(e.pointerId);
+      held.delete(e.pointerId);
+      update();
+    });
+  }
 
   let wheelStop;
   sky.addEventListener('wheel', (e) => {

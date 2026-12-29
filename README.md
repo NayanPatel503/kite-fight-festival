@@ -11,7 +11,7 @@ Needs Node 24.
 
 Open http://localhost:2567 in two windows, or on two devices.
 
-**On a phone:** connect it to the same Wi-Fi as this computer and open `http://<computer's address>:2567`. On Linux, `hostname -I` shows the address. Play it sideways. This also works with auto-rotate off: the game turns itself. The corner button next to the sound fills the screen. iPhones do not allow that button, so there use Share, then Add to Home Screen.
+**On a phone:** connect it to the same Wi-Fi as this computer and open `http://<computer's address>:2567`. On Linux, `hostname -I` shows the address. Play it sideways. This also works with auto-rotate off: the game turns itself. The corner button next to the sound fills the screen. iPhones do not allow that, so there the button explains Share, then Add to Home Screen. The ⚙ button switches between the buttons and touching the sky: tap the left side to tug, hold it to pull, hold the right side to release.
 
 | Action | Mouse | Keyboard | Buttons |
 |---|---|---|---|
