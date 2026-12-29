@@ -7,6 +7,18 @@ const SNAPSHOT_MS = 1000 / 15;
 // Seconds to move this frame. Capped, so a paused tab does not fast-forward.
 export const frameTime = (elapsed) => Math.min(elapsed, 1 / 6);
 
+export function cutText({ by, cut }, me, name) {
+  if (by === me) return `You cut ${name(cut)}!`;
+  if (cut === me) return `${name(by)} cut you!`;
+  return `${name(by)} cut ${name(cut)}`;
+}
+
+// The top three, plus the player if they are lower down.
+export const topScores = (kites, me) => [...kites]
+  .sort((a, b) => b.score - a.score)
+  .map((kite, i) => ({ kite, place: i + 1 }))
+  .filter(({ kite, place }) => place <= 3 || kite.id === me);
+
 const mix = (from, to, t) => from + (to - from) * t;
 
 // Nudge our own predicted kite towards what the server says.
@@ -73,17 +85,17 @@ function startPage() {
     if (mine) correct(mine, server);
     else mine = { ...server, input };
     if (alone !== sky.kites.length < 2 || !before.size) el('news').textContent = waitingText();
-    el('scores').replaceChildren(...sky.kites.map((kite) => {
+    el('scores').replaceChildren(...topScores(sky.kites, room.sessionId).map(({ kite, place }) => {
       const row = document.createElement('li');
-      row.textContent = `✂ ${kite.score}  ${kite.name}${kite.id === room.sessionId ? ' (you)' : ''}`;
+      row.textContent = `${place}. ${kite.name}${kite.id === room.sessionId ? ' (you)' : ''}  ✂ ${kite.score}`;
       return row;
     }));
   }
 
   function onCut({ by, cut }) {
-    view.cut(cut);
-    const name = (id) => sky.kites.find((kite) => kite.id === id)?.name ?? 'Your rival';
-    tell(by === room.sessionId ? `You cut ${name(cut)}!` : `${name(by)} cut you!`);
+    view.cut(cut, by === room.sessionId || cut === room.sessionId);
+    const name = (id) => sky.kites.find((kite) => kite.id === id)?.name ?? 'Someone';
+    tell(cutText({ by, cut }, room.sessionId, name));
   }
 
   el('name').value = localStorage.getItem('name') ?? '';

@@ -132,7 +132,8 @@ function addPlayerRoofs(random, { walls, plain, tanks, bulbs, cloths }) {
       bulbs.add(x - 3 + t * 6, ROOF_TOP + 1.55 - sag, -3.9, 1, 1, 1, ['#ffd27a', '#ff8a7a', '#8ae0ff'][(roof + i) % 3]);
     }
     plain.add(x - 3, ROOF_TOP + 0.8, -3.9, 0.07, 1.6, 0.07, '#5a4038');
-    if (roof % 4 === 2) tanks.add(x + 1.7, ROOF_TOP + 0.95, -2.6, 0.75, 1.7, 0.75, '#20222c');
+    // Players stand on even roofs, so the view-blocking tanks go on odd ones.
+    if (roof % 4 === 1) tanks.add(x + 1.7, ROOF_TOP + 0.95, -2.6, 0.75, 1.7, 0.75, '#20222c');
     if (roof % 5 === 1) {
       for (let i = 0; i < 3; i++) {
         cloths.add(x - 1.6 + i * 1.1, ROOF_TOP + 1.25, -2.9, 0.85, 1.0, 0.03, ['#e8524a', '#f2e6c8', '#3a9fb0', '#e9b13c'][(roof + i) % 4]);

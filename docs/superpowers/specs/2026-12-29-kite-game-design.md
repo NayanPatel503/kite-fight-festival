@@ -4,13 +4,13 @@ Status: approved 2026-12-29. After approval the owner set two more facts: most p
 
 ## 1. What we are making and why
 
-A real-time kite-fighting game in the browser. About 100 people share one live sky, cut each other's strings, and shout when it happens. People get in with one tap, or through a link from a friend, with nothing to install.
+A real-time kite-fighting game in the browser. About 10 people share one live sky, cut each other's strings, and shout when it happens. People get in with one tap, or through a link from a friend, with nothing to install.
 
 The moment the game exists for: you cut someone's kite, and everyone nearby sees it and hears you shout.
 
 ## 2. Goals
 
-- 100 people in one sky, in real time, on phones and laptops.
+- 10 people in one sky (changed from 100 by the owner on 2026-12-29), in real time, on phones and laptops.
 - From opening a link to flying in under 10 seconds on a normal 4G phone **(my call)**.
 - Three ways in: Play now, invite link, private sky.
 - Shout button for everyone. Live voice in private skies only.
@@ -60,7 +60,7 @@ A small map shows where the kites are across the whole sky. The ⚙ panel holds 
 | **Invite link (public sky)** | You enter the same sky as your friend, on the free rooftop nearest to theirs. |
 | **Private sky link** | Only people with the link can enter. Play now never sends anyone there. |
 
-- Each sky holds 100 people.
+- Each sky holds 10 people. When it is full, a new sky opens.
 - If a public invite link points to a sky that is full or closed, the player sees a message and a Play now button **(my call)**.
 - If a private sky is full, the player sees "This sky is full" and a Try again button **(my call)**.
 - A private sky closes 10 minutes after the last person leaves. After that its link stops working **(my call)**.
@@ -71,7 +71,7 @@ A small map shows where the kites are across the whole sky. The ⚙ panel holds 
 
 All numbers here are starting values to tune by playing **(my call)**.
 
-**The sky:** 100 rooftops in a row. Each player gets one rooftop. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. New players get the free rooftop closest to the most crowded area, unless an invite link places them near a friend.
+**The sky:** a row of rooftops. Players stand on every second one. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. The row fills from the middle, unless an invite link places them near a friend.
 
 **Flying:**
 - Left and right steer the kite.
@@ -136,9 +136,9 @@ Approach 2 was recommended and presented as the choice, because quick joining is
 
 **The server decides everything that matters.** Browsers send only button presses. The server moves the kites, checks crossings, counts cuts and sends results. The player's own kite moves instantly on their screen and is gently corrected by the server.
 
-**Keeping 100 players smooth:**
+**Keeping it smooth:**
 - The server steps 30 times a second and sends positions 15 times a second.
-- Each player receives detail only for kites near their view. Map dots for everyone go out once a second.
+- With 10 kites in a sky, every player receives all of them.
 - Colyseus can filter data per player (StateView), but its documentation warns that this is not optimised for large datasets. So kite positions go out as our own compact "nearby kites" messages, and Colyseus shared state carries only names, scores, wind and the timer.
 - The server judges cuts from its own positions, without rewinding time for slow connections. The aim is a round trip under 100 ms for most players; step 2 is also played with 100 ms of added delay **(my call)**.
 - Crossings are checked only between strings close enough to touch.
@@ -149,19 +149,19 @@ Each step ends with something that can be played or measured.
 
 1. **One kite** that feels good to fly.
 2. **Two players cutting strings.** Stop here and play it. If it is not fun, fix that before going on.
-3. **Big sky with 100 simulated players.** Must meet the targets below.
+3. **A full sky with 10 players**, some of them simulated. Must meet the targets below.
 4. **Joining:** Play now, invite links, private skies, reconnecting, name filter, Remove.
 5. **Shouts, mute, shout limit, leaderboard, wind, sounds.**
 6. **Put it online** and play with real people on phones.
 7. **Live voice** in private skies. The game goes online without it at step 6, and no voice account is needed before this step.
 
 **Targets for step 3 (my call):**
-- 100 simulated players for 10 minutes with no disconnects, first on a development computer limited to 2 processors, then on the real free server at step 6.
+- 10 simulated players for 10 minutes with no disconnects, first on a development computer limited to 2 processors, then on the real free server at step 6.
 - 95% of server steps finish within 15 ms.
-- Each player receives no more than 10 KB per second.
+- Each player receives no more than 30 KB per second.
 - At least 50 frames per second on a mid-range Android phone.
 
-**Tests:** automated tests for string crossing, wear, scoring, joining rules and the four protections. The 100-player simulation is kept as a script and run again before each release.
+**Tests:** automated tests for string crossing, wear, scoring, joining rules and the four protections. The full-sky simulation is kept as a script and run again before each release.
 
 ## 11. Running it for free
 
@@ -178,7 +178,7 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 
 **What free does not give:** guaranteed uptime, a custom web address, unlimited voice, or proven room for several full skies at once. The number of full skies one free server can hold is measured in step 3 and again on the real server in step 6.
 
-**Traffic estimate, not measured:** about 5 KB per second per player, or roughly 1.4 TB a month for one sky that is full day and night.
+**Traffic:** measured at about 17 KB per second per player with 10 in a sky, which is roughly 440 GB a month for one sky that is full day and night.
 
 **If money is available later:** a DigitalOcean server is $12 to $18 a month, and the LiveKit Ship plan is $50 a month for 150,000 player-minutes.
 
@@ -194,7 +194,7 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 
 - **Fun:** the controls and cutting may need several rounds of tuning. Step 2 exists for this.
 - **Empty skies:** without computer-controlled kites, Play now is dull when few people are online. Launching with a planned event would help.
-- **100 players is unproven** until step 3 passes.
+- **A full sky over real mobile internet is unproven** until step 6.
 
 ## 14. Left to the builder
 

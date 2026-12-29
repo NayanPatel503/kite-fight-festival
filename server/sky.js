@@ -3,7 +3,8 @@ import { newKite, stepKite } from '../shared/flight.js';
 import { stepFight } from '../shared/fight.js';
 
 const WIND = 1;
-const PLACES = [48, 51]; // two roofs close enough for the strings to meet
+// Every second roof, filled from the middle so early players start close together.
+const PLACES = [50, 52, 48, 54, 46, 56, 44, 58, 42, 60];
 
 export class Sky extends Room {
   maxClients = PLACES.length;
@@ -42,7 +43,7 @@ export class Sky extends Room {
     for (const kite of kites) if (kite.down === 0) stepKite(kite, WIND);
     for (const cut of stepFight(kites)) this.broadcast('cut', cut);
     if (++this.steps % 2 === 0) {
-      this.broadcast('sky', { wind: WIND, kites: kites.map(({ input, ...shown }) => shown) });
+      this.broadcast('sky', { wind: WIND, kites: kites.map(({ input, recent, ...shown }) => shown) });
     }
   }
 }

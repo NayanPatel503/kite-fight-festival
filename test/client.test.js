@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { watchInput } from '../client/input.js';
-import { frameTime } from '../client/main.js';
+import { cutText, frameTime, topScores } from '../client/main.js';
 
 function setup() {
   const target = new EventTarget();
@@ -66,4 +66,18 @@ test('typing in the name box and browser shortcuts are left alone', () => {
   target.tagName = 'INPUT';
   fire(target, 'keydown', { code: 'KeyS' });
   assert.equal(seen.length, 0);
+});
+
+test('cut messages name the right people', () => {
+  const names = { a: 'Asha', b: 'Ravi', c: 'Meena' };
+  const name = (id) => names[id] ?? 'Someone';
+  assert.equal(cutText({ by: 'a', cut: 'b' }, 'a', name), 'You cut Ravi!');
+  assert.equal(cutText({ by: 'b', cut: 'a' }, 'a', name), 'Ravi cut you!');
+  assert.equal(cutText({ by: 'b', cut: 'c' }, 'a', name), 'Ravi cut Meena');
+});
+
+test('the score list shows the top three and always me', () => {
+  const kites = [3, 0, 5, 1, 4].map((score, i) => ({ id: `k${i}`, score }));
+  assert.deepEqual(topScores(kites, 'k1').map((r) => [r.place, r.kite.id]), [[1, 'k2'], [2, 'k4'], [3, 'k0'], [5, 'k1']]);
+  assert.deepEqual(topScores(kites, 'k2').map((r) => r.kite.id), ['k2', 'k4', 'k0']);
 });

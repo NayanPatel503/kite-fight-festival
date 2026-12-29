@@ -16,7 +16,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const freshFlight = () => ({ a: 0, va: 0, len: 200, reel: 0, str: 100 });
 
 export const newKite = ({ id, name, roof }) => ({
-  id, name, roof, ...freshFlight(), score: 0, down: 0, safe: 2, crossed: false, input: {},
+  id, name, roof, ...freshFlight(), score: 0, down: 0, safe: 2, crossed: false, input: {}, recent: [],
 });
 
 export const roofX = (kite) => kite.roof * ROOF_GAP;

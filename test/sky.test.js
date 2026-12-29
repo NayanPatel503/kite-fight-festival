@@ -35,10 +35,14 @@ const leave = async (room) => {
 afterEach(() => Promise.all([...rooms].map(leave)));
 after(() => server.gracefullyShutdown(false));
 
-test('two players share a sky and a third gets a new one', LIMIT, async () => {
-  const [r1, r2, r3] = [await join('Asha'), await join('Ravi'), await join('Meena')];
-  assert.equal(r2.roomId, r1.roomId);
-  assert.notEqual(r3.roomId, r1.roomId);
+test('ten players share a sky, each on their own roof, and the next gets a new one', LIMIT, async () => {
+  const ten = [];
+  for (let i = 0; i < 10; i++) ten.push(await join(`P${i}`));
+  assert.equal(new Set(ten.map((r) => r.roomId)).size, 1);
+  const sky = await ten[0].until((s) => s.kites.length === 10);
+  assert.equal(new Set(sky.kites.map((k) => k.roof)).size, 10);
+  assert.equal('recent' in sky.kites[0], false);
+  assert.notEqual((await join('Late')).roomId, ten[0].roomId);
 });
 
 test('both players see both names', LIMIT, async () => {

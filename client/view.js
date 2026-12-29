@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stringsCross } from '../shared/fight.js';
 import { ROOFS, ROOF_GAP, kitePos, roofX } from '../shared/flight.js';
 import { H_FOV, cameraPose, crossingPoint, toWorld } from './space.js';
 import { buildCity } from './city.js';
@@ -60,7 +61,7 @@ function makeSparks(scene) {
 function makeActor(scene, kite, isMe) {
   const paper = makeKite(kite);
   const string = makeString(coloursOf(kite)[0]);
-  const label = text(isMe ? 'You' : kite.name);
+  const label = isMe ? text('You', '#ffe14d') : text(kite.name);
   const bar = (color) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false, fog: false, toneMapped: false, sizeAttenuation: false }));
     sprite.center.set(0, 0.5);
@@ -68,7 +69,7 @@ function makeActor(scene, kite, isMe) {
   };
   const [back, fill] = [bar('#1d1838'), bar('#8fd14f')];
   back.scale.set(0.15, 0.022, 1);
-  label.renderOrder = 5;
+  label.renderOrder = isMe ? 8 : 5;
   back.renderOrder = 6;
   fill.renderOrder = 7;
   const person = isMe ? null : makePerson(coloursOf(kite)[0]);
@@ -195,11 +196,11 @@ export function createView(canvas) {
   }
 
   return {
-    cut(id) {
+    cut(id, minePlaysPart) {
       const actor = actors.get(id);
       if (!actor) return;
       sparks.emit(actor.lastCrossing ?? actor.paper.group.position, 90, 9);
-      shake = 1;
+      if (minePlaysPart) shake = 1;
     },
     draw({ kites, me, wind, dt }) {
       time += dt;
@@ -219,13 +220,16 @@ export function createView(canvas) {
         place(actors.get(kite.id), kite, wind, dt, kite.id === me ? reelAt : null);
       }
       const crossed = kites.filter((kite) => kite.crossed);
-      if (crossed.length === 2) {
-        const p = crossingPoint(...crossed);
-        const at = vec(toWorld(p.x, p.y));
-        for (const kite of crossed) actors.get(kite.id).lastCrossing = at;
-        // Sparks fly only while a string is moving, because only then is there damage.
-        if (crossed.some((kite) => kite.reel !== 0)) sparks.emit(at, 2, 4);
-      }
+      crossed.forEach((a, i) => {
+        for (const b of crossed.slice(i + 1)) {
+          if (!stringsCross(a, b)) continue;
+          const p = crossingPoint(a, b);
+          const at = vec(toWorld(p.x, p.y));
+          for (const kite of [a, b]) actors.get(kite.id).lastCrossing = at;
+          // Sparks fly only while a string is moving, because only then is there damage.
+          if (a.reel || b.reel) sparks.emit(at, 2, 4);
+        }
+      });
       sparks.update(dt);
       city.update(time, camera);
       renderer.render(scene, camera);

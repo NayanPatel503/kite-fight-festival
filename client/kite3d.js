@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
-const COLOURS = [['#ffb81f', '#d92b4b'], ['#1fc8b0', '#fff1c9'], ['#ff4f7d', '#ffd23f'], ['#7bd13f', '#1d5fa8'], ['#3f9dff', '#ff7a2f'], ['#f7f2e8', '#c2264b']];
-export const coloursOf = (kite) => COLOURS[kite.roof % COLOURS.length];
+const COLOURS = [['#ffb81f', '#d92b4b'], ['#1fc8b0', '#fff1c9'], ['#ff4f7d', '#ffd23f'], ['#7bd13f', '#1d5fa8'], ['#3f9dff', '#ff7a2f'], ['#f7f2e8', '#c2264b'],
+  ['#a35cff', '#ffe14d'], ['#ff7a2f', '#fff1c9'], ['#20304f', '#ff4f7d'], ['#d92b4b', '#f7f2e8']];
+export const coloursOf = (kite) => COLOURS[(kite.roof / 2) % COLOURS.length];
 
 // Paper pattern with bamboo sticks, drawn once per kite.
 function paper([main, second], style) {
@@ -75,7 +76,7 @@ function flutter(material, bend) {
   return time;
 }
 
-export function text(words) {
+export function text(words, colour = '#fff5e6') {
   const canvas = document.createElement('canvas');
   const c = canvas.getContext('2d');
   const font = '700 44px system-ui, sans-serif';
@@ -86,7 +87,7 @@ export function text(words) {
   c.lineWidth = 9;
   c.lineJoin = 'round';
   c.strokeStyle = '#1d1838';
-  c.fillStyle = '#fff5e6';
+  c.fillStyle = colour;
   c.strokeText(words, 12, 47);
   c.fillText(words, 12, 47);
   const map = new THREE.CanvasTexture(canvas);
@@ -98,7 +99,7 @@ export function text(words) {
 
 export function makeKite(kite) {
   const group = new THREE.Group();
-  const map = paper(coloursOf(kite), kite.roof);
+  const map = paper(coloursOf(kite), kite.roof / 2);
   const sheet = new THREE.MeshStandardMaterial({
     map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.42, roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide, transparent: true,
   });

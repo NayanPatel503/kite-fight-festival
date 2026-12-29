@@ -1,6 +1,6 @@
 # Kite Fight
 
-A real-time kite-fighting game in the browser. This first version is for two players per sky.
+A real-time kite-fighting game in the browser. Up to 10 players share a sky.
 
 ## Play
 

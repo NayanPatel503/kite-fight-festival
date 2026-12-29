@@ -76,3 +76,23 @@ test('strength refills when nothing is crossing', () => {
   run(kites, 1);
   assert.ok(Math.abs(kites[1].str - 60) < 0.01);
 });
+
+test('the cut goes to whoever did most damage in the last 2 seconds', () => {
+  const [a, b] = pair();
+  const c = Object.assign(newKite({ id: 'c', name: 'C', roof: 6 }), { a: 1, len: 300, safe: 0 });
+  const kites = [a, b, c];
+  a.reel = 140;
+  run(kites, 0.9); // a does about 72
+  Object.assign(a, { a: -1, reel: 0 });
+  Object.assign(c, { a: -1, reel: 140 });
+  assert.deepEqual(run(kites, 0.6), [{ by: 'a', cut: 'b' }]);
+
+  const [d, e] = pair();
+  const f = Object.assign(newKite({ id: 'f', name: 'F', roof: 6 }), { a: 1, len: 300, safe: 0 });
+  d.reel = 140;
+  run([d, e, f], 0.9);
+  Object.assign(d, { a: -1, reel: 0 });
+  run([d, e, f], 2.2); // the old damage no longer counts
+  Object.assign(f, { a: -1, reel: 140 });
+  assert.deepEqual(run([d, e, f], 1), [{ by: 'f', cut: 'b' }]);
+});
