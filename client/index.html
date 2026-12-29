@@ -44,6 +44,8 @@
   #corner { position: fixed; display: flex; gap: .5rem; align-items: stretch; top: max(.6rem, env(safe-area-inset-top)); right: max(.8rem, env(safe-area-inset-right));
   }
   #wind { margin: 0; padding: .4rem .8rem; background: #12202eb0; border-radius: 12px; }
+  #mine { margin: 0; padding: .1rem .9rem; background: #ffc53d; color: #12202e; border-radius: 12px; line-height: 1.5; }
+  #cuts { font-size: 1.5rem; font-weight: 800; }
   body:not(.playing) #wind { display: none; }
   body.mouse #controls div:has(#pull), body.mouse #controls div:has(#tug) { display: none; }
   #settings { position: fixed; z-index: 1; top: calc(max(.6rem, env(safe-area-inset-top)) + 52px); right: max(.8rem, env(safe-area-inset-right));
@@ -97,7 +99,7 @@
   <p id="credit">Rooftop photo: <a href="https://polyhaven.com/a/sunset_jhbcentral" target="_blank" rel="noopener">Dimitrios Savva and Greg Zaal, Poly Haven</a> (CC0).<span hidden> Voices: made with <a href="https://openslr.org/78/" target="_blank" rel="noopener">Google Gujarati speech</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></span></p>
 </form>
 
-<div id="corner"><p id="wind">Wind <span aria-label="to the right">➜</span></p><button type="button" id="sound" aria-label="Sound" hidden></button><button type="button" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="settings">⚙</button></div>
+<div id="corner"><p id="mine" hidden><b id="cuts">0</b> cuts</p><p id="wind">Wind <span aria-label="to the right">➜</span></p><button type="button" id="sound" aria-label="Sound" hidden></button><button type="button" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="settings">⚙</button></div>
 <fieldset id="settings" hidden>
   <legend>Play with</legend>
   <label><input type="radio" name="controls" id="with-mouse" value="mouse"> Mouse </label>

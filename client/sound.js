@@ -1,4 +1,4 @@
-import { MAX_REEL, roofX } from '../shared/flight.js';
+import { MAX_LEN, MAX_REEL, roofX } from '../shared/flight.js';
 import { SHOUTS } from '../shared/shouts.js';
 
 const VOICES = [...SHOUTS.map((s) => s.file), 'crowd-kapyo', 'crowd-lapet'];
@@ -157,7 +157,7 @@ export function createSound() {
       if (!audio) return;
       const flying = mine && !mine.down;
       const speed = flying ? Math.abs(mine.reel) / MAX_REEL : 0;
-      loops.wind.set(flying ? 0.05 + (mine.len / 480) * 0.06 + Math.abs(mine.va) * 0.05 : 0.04, 320 + (flying ? Math.abs(mine.va) * 260 : 0));
+      loops.wind.set(flying ? 0.05 + (mine.len / MAX_LEN) * 0.06 + Math.abs(mine.va) * 0.05 : 0.04, 320 + (flying ? Math.abs(mine.va) * 260 : 0));
       loops.reel.set(speed * 0.16, 600 + speed * 900);
       loops.scrape.set(flying && mine.crossed ? 0.03 + speed * 0.2 : 0);
       // Far-off roofs call out now and then, so the city feels alive.

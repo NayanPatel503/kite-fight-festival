@@ -43,7 +43,8 @@ Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired b
                        🧵✋                  your hands and reel
      [ PULL ][ RELEASE ]                [ TUG ]
 
-- **View:** you stand on a rooftop inside a 360 photo, with one big hand on the string and a second that reaches over when you pull. The view turns to follow your kite. Every screen shows the same width, 90 degrees **(my call)**.
+- **View (tuned 2026-12-29 from the owner's recording of Pipa Combate 4):** you stand on a rooftop inside a 360 photo. The camera follows your kite, so the kite stays near the middle and the city swings past. Letting string out takes the kite far away and makes it small. The string can be 720 units long (12 rooftops). Every screen shows the same width, 90 degrees **(my call)**.
+- **Hands:** drawn by us in `tools/draw-hands.py`: a closed hand holds the string, an open one lets it run, and two hands pull it in.
 - **Place (changed 2026-12-29):** the owner will supply a 360 photo of a real rooftop at sunset. Until then a free rooftop photo from Poly Haven (CC0) stands in.
 - **Rivals:** each stands on the roof in front of you.
 - **Kites:** the player picks one of 12 designs of our own before joining. They differ only in looks.
@@ -74,7 +75,7 @@ A small map shows where the kites are across the whole sky. The ⚙ panel holds 
 
 All numbers here are starting values to tune by playing **(my call)**.
 
-**The sky:** a row of rooftops. Players stand on every second one. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. The row fills from the middle, unless an invite link places them near a friend.
+**The sky:** a row of rooftops. Players stand on every second one. A string reaches about 12 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. The row fills from the middle, unless an invite link places them near a friend.
 
 **Flying (changed 2026-12-29 to be like a real fighter kite):**
 - The kite's nose keeps turning by itself while the string is slack.

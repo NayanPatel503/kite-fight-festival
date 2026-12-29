@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { stringsCross } from '../shared/fight.js';
 import { kitePos, newKite, roofX } from '../shared/flight.js';
-import { H_FOV, cameraPose, crossingPoint, handPoint, toWorld } from './space.js';
+import { H_FOV, cameraPose, crossingPoint, handSpot, sameSpot, standPoint, stringPoint, toWorld } from './space.js';
 import { buildPlace } from './place.js';
 import { createDetail } from './smooth.js';
 import { colourOf, makeHands, makeKite, makePerson, makeString, text } from './kite3d.js';
 
 const vec = ({ x, y, z }) => new THREE.Vector3(x, y, z);
+const BAR = 0.09; // width of the strength bar
 const DETAIL = [2, 1.5, 1, 0.75]; // screen sharpness steps, dropped on slow phones
 
 function roundGlow() {
@@ -26,12 +27,12 @@ function makeSparks(scene) {
   const MAX = 240;
   const positions = new Float32Array(MAX * 3).fill(-999);
   const colours = new Float32Array(MAX * 3);
-  const sparks = Array.from({ length: MAX }, () => ({ life: 0, v: new THREE.Vector3() }));
+  const sparks = Array.from({ length: MAX }, () => ({ life: 0, pull: 0, v: new THREE.Vector3() }));
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-    map: roundGlow(), size: 9, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+    map: roundGlow(), size: 6, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
   }));
   points.frustumCulled = false;
   scene.add(points);
@@ -42,6 +43,7 @@ function makeSparks(scene) {
       for (let n = 0; n < count; n++) {
         const i = next++ % MAX;
         sparks[i].life = 0.35 + Math.random() * 0.5;
+        sparks[i].pull = speed;
         sparks[i].v.randomDirection().multiplyScalar(speed * (0.3 + Math.random()));
         positions.set([at.x, at.y, at.z], i * 3);
       }
@@ -49,7 +51,7 @@ function makeSparks(scene) {
     update(dt) {
       sparks.forEach((s, i) => {
         s.life = Math.max(0, s.life - dt);
-        s.v.y -= 9 * dt;
+        s.v.y -= s.pull * 1.5 * dt;
         for (const [a, axis] of ['x', 'y', 'z'].entries()) positions[i * 3 + a] += s.v[axis] * dt;
         const glow = Math.min(1, s.life * 3);
         colours.set([glow, glow * 0.78, glow * 0.35], i * 3);
@@ -69,19 +71,15 @@ function makeActor(scene, kite, isMe) {
     return sprite;
   };
   const [back, fill] = [bar('#12202e'), bar('#8fd14f')];
-  back.scale.set(0.15, 0.022, 1);
+  back.scale.set(BAR, 0.014, 1);
   label.renderOrder = isMe ? 8 : 5;
   back.renderOrder = 6;
   fill.renderOrder = 7;
   const person = isMe ? null : makePerson(colourOf(kite));
-  if (person) {
-    const stand = toWorld(roofX(kite), 0);
-    person.group.position.set(stand.x, stand.y - 1.36, 0.45);
-    scene.add(person.group);
-  }
+  if (person) scene.add(person.group);
   scene.add(paper.group, string.mesh, label, back, fill);
   return {
-    paper, string, label, back, fill, sag: 1, bubble: null, bubbleLeft: 0,
+    paper, string, person, label, back, fill, sag: 1, ripple: 0, bubble: null, bubbleLeft: 0,
     say(words) {
       this.hush();
       this.bubble = text(words, '#ffffff', 'rgba(18,32,46,0.88)');
@@ -122,8 +120,6 @@ export function createView(canvas) {
   const nobody = newKite({ id: null, name: '', roof: 51 }); // the view before joining
   const sparks = makeSparks(scene);
   const actors = new Map();
-  let hands = null;
-  let handsOf = null;
   let look = null;
   let time = 0;
   let shake = 0;
@@ -133,11 +129,11 @@ export function createView(canvas) {
   // Get one of everything ready now, so nothing stops the picture when a player arrives.
   const spare = makeActor(scene, nobody, true);
   const spareRival = makeActor(scene, nobody, false);
-  const spareHands = makeHands('#ffffff');
-  scene.add(spareHands.group);
+  const hands = makeHands();
+  scene.add(hands.group);
   renderer.compile(scene, camera);
   for (const actor of [spare, spareRival]) actor.hide();
-  spareHands.group.visible = false;
+  hands.group.visible = false;
 
   function resize() {
     const [w, h] = [canvas.clientWidth, canvas.clientHeight];
@@ -148,7 +144,7 @@ export function createView(canvas) {
     camera.aspect = w / h;
     camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(H_FOV / 2)) / camera.aspect));
     camera.updateProjectionMatrix();
-    sparks.points.material.size = 9 * sharp;
+    sparks.points.material.size = 6 * sharp;
   }
 
   function aim(mine, dt) {
@@ -156,7 +152,7 @@ export function createView(canvas) {
       ? cameraPose(mine)
       : { ...cameraPose(nobody), yaw: Math.sin(time * 0.08) * 0.3 };
     if (!look || Math.abs(look.x - goal.x) > 12) look = goal;
-    const ease = 1 - Math.exp(-dt * 6);
+    const ease = 1 - Math.exp(-dt * 5);
     for (const key of Object.keys(goal)) look[key] += (goal[key] - look[key]) * ease;
     shake = Math.max(0, shake - dt * 1.6);
     const jolt = shake * shake * 0.05;
@@ -166,54 +162,63 @@ export function createView(canvas) {
   }
 
   function holdReel(mine, dt) {
-    if (handsOf !== mine?.id) {
-      if (hands) scene.remove(hands.group);
-      hands = mine ? makeHands(colourOf(mine)) : null;
-      handsOf = mine?.id;
-      if (hands) scene.add(hands.group);
-    }
-    if (!hands) return null;
-    const at = vec(handPoint(look, mine, Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
-    hands.group.position.copy(at);
-    // A pull draws the hands back sharply.
-    const strain = Math.max(0, -mine.reel) / 140;
-    hands.group.position.y -= strain * 0.03;
-    hands.group.rotation.set(0, camera.rotation.y, 0);
-    hands.update(dt, mine.down ? 0 : mine.reel);
-    return at;
+    hands.group.visible = !!mine;
+    if (!mine) return null;
+    hands.update(dt, mine.down ? { reel: 0, tug: 0, input: {} } : mine);
+    const y = -0.45 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const { x, t } = handSpot(look, mine, y);
+    camera.localToWorld(hands.group.position.set(x, y, -1).multiplyScalar(1.05));
+    hands.group.quaternion.copy(camera.quaternion);
+    // My string is drawn from the hand up; the part below it is out of sight behind the hand.
+    const tip = kitePos(mine);
+    const anchor = stringPoint(toWorld(roofX(mine), 0), toWorld(tip.x, tip.y), null, t);
+    return { t, anchor, hand: sameSpot(look, camera.localToWorld(new THREE.Vector3(x, y, -1)), anchor) };
   }
 
-  function pose(actor, kite, wind, dt, start) {
+  function pose(actor, kite, me, wind, dt, held) {
     const at = vec(toWorld(...Object.values(kitePos(kite))));
+    const far = at.distanceTo(camera.position);
     const gone = kite.down ? 3 - kite.down : 0;
-    at.x += wind * gone * 6;
-    at.y -= gone * gone * 1.6;
-    at.z -= gone * 4;
-    const { paper, string, label, back, fill } = actor;
-    const size = 0.8 + at.distanceTo(camera.position) * 0.028;
+    at.x += wind * gone * far * 0.09;
+    at.y -= gone * gone * far * 0.035;
+    at.z -= gone * far * 0.08;
+    const { paper, string, person, label, back, fill } = actor;
+    const size = 0.4 * Math.sqrt(far); // shrinks with distance, but never to a dot
     paper.group.position.copy(at);
     paper.group.scale.setScalar(size);
     paper.group.lookAt(camera.position);
     paper.face.rotation.set(kite.down ? gone * 2.6 : -0.25, kite.down ? gone * 1.7 : 0, -kite.nose + Math.sin(time * 5 + kite.roof) * 0.04);
     paper.update(time, kite.safe > 0 ? 0.45 : 1);
 
-    const slack = kite.crossed ? 0 : 1 - Math.min(1, Math.abs(kite.reel) / 140) * 0.7;
-    actor.sag += (slack - actor.sag) * Math.min(1, dt * 9);
-    if (kite.down) string.update(at.clone().add(new THREE.Vector3(-wind * 2, -6 + Math.sin(time * 5), 1.5)), at, 0.8, camera);
-    else string.update(start ?? vec(toWorld(roofX(kite), 0)), at, actor.sag * kite.len * 0.003, camera);
+    const stand = vec(standPoint(me, kite));
+    if (person) {
+      person.group.position.copy(stand);
+      person.group.rotation.y = Math.atan2(stand.x - at.x, stand.z - at.z);
+    }
+    const slack = kite.crossed || kite.tug > 0 ? 0 : 1 - Math.min(1, Math.max(0, -kite.reel) / 140);
+    actor.sag += (slack - actor.sag) * Math.min(1, dt * 7);
+    actor.ripple += ((kite.crossed ? 0 : Math.max(0, kite.reel) / 140) - actor.ripple) * Math.min(1, dt * 4);
+    if (kite.down) {
+      const end = at.clone().add(new THREE.Vector3(-wind * 0.12, -0.2 + Math.sin(time * 4) * 0.02, 0.1).multiplyScalar(far));
+      string.update({ anchor: end, tip: at, hand: end, sag: far * 0.03, ripple: far * 0.02, time, camera });
+    } else {
+      const anchor = held?.anchor ?? toWorld(roofX(kite), 0);
+      const hand = held?.hand ?? sameSpot(look, stand.clone().setY(stand.y + 1.35), anchor);
+      string.update({ anchor, tip: at, hand, sag: actor.sag * far * 0.045, ripple: actor.ripple * far * 0.006, time, camera });
+    }
 
     label.position.copy(at).y += size * 1.5;
     if (actor.bubble) {
       actor.bubbleLeft -= dt;
       if (actor.bubbleLeft < 0) actor.hush();
-      else actor.bubble.position.copy(at).y += size * 1.5 + at.distanceTo(camera.position) * 0.075;
+      else actor.bubble.position.copy(at).y += size * 1.5 + far * 0.055;
     }
     const showBar = !kite.down && (kite.crossed || kite.str < 100);
     back.visible = fill.visible = showBar;
     if (!showBar) return;
-    back.position.copy(at).addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), -0.075 * at.distanceTo(camera.position)).y -= size * 1.7;
+    back.position.copy(at).addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), (-BAR / 2) * far).y -= size * 1.7;
     fill.position.copy(back.position);
-    fill.scale.set(Math.max(0.001, 0.15 * (kite.str / 100)), 0.015, 1);
+    fill.scale.set(Math.max(0.001, BAR * (kite.str / 100)), 0.009, 1);
     fill.material.color.set(kite.str > 35 ? '#8fd14f' : '#ff4d4d');
   }
 
@@ -224,7 +229,8 @@ export function createView(canvas) {
     cut(id, minePlaysPart) {
       const actor = actors.get(id);
       if (!actor) return;
-      sparks.emit(actor.lastCrossing ?? actor.paper.group.position, 90, 9);
+      const at = actor.lastCrossing ?? actor.paper.group.position;
+      sparks.emit(at, 70, at.distanceTo(camera.position) * 0.12);
       if (minePlaysPart) shake = 1;
     },
     draw({ kites, me, wind, dt }) {
@@ -233,7 +239,7 @@ export function createView(canvas) {
       resize();
       const mine = kites.find((kite) => kite.id === me);
       aim(mine, dt);
-      const reelAt = holdReel(mine, dt);
+      const held = holdReel(mine, dt);
 
       for (const [id, actor] of actors) {
         if (kites.some((kite) => kite.id === id)) continue;
@@ -242,7 +248,7 @@ export function createView(canvas) {
       }
       for (const kite of kites) {
         if (!actors.has(kite.id)) actors.set(kite.id, makeActor(scene, kite, kite.id === me));
-        pose(actors.get(kite.id), kite, wind, dt, kite.id === me ? reelAt : null);
+        pose(actors.get(kite.id), kite, mine ?? nobody, wind, dt, kite.id === me ? held : null);
       }
       const crossed = kites.filter((kite) => kite.crossed);
       crossed.forEach((a, i) => {
@@ -252,7 +258,7 @@ export function createView(canvas) {
           const at = vec(toWorld(p.x, p.y));
           for (const kite of [a, b]) actors.get(kite.id).lastCrossing = at;
           // Sparks fly only while a string is moving, because only then is there damage.
-          if (a.reel || b.reel) sparks.emit(at, 2, 4);
+          if (a.reel || b.reel) sparks.emit(at, Math.random() < 0.5 ? 1 : 0, at.distanceTo(camera.position) * 0.05);
         }
       });
       sparks.update(dt);

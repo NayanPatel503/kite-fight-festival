@@ -51,7 +51,7 @@ test('a string at either limit counts as still', () => {
   assert.deepEqual([short.len, short.reel], [80, 0]);
   const long = kite();
   fly(long, { release: true }, 10);
-  assert.deepEqual([long.len, long.reel], [480, 0]);
+  assert.deepEqual([long.len, long.reel], [720, 0]);
 });
 
 test('an idle kite settles in the sky instead of sliding to the edge', () => {

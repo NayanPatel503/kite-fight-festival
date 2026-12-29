@@ -2,7 +2,7 @@
 export const DT = 1 / 30;
 export const ROOF_GAP = 60;
 export const MIN_LEN = 80;
-export const MAX_LEN = 8 * ROOF_GAP;
+export const MAX_LEN = 12 * ROOF_GAP;
 export const MAX_REEL = 140;
 export const MAX_ANGLE = 1.25;
 

@@ -86,7 +86,7 @@ function startPage() {
     sky = { wind: 1, kites: [] };
     playback = createPlayback();
     document.body.classList.remove('playing');
-    el('game').hidden = true;
+    el('game').hidden = el('mine').hidden = true;
     el('start').hidden = false;
     el('play').disabled = false;
     el('problem').hidden = !problem;
@@ -107,6 +107,7 @@ function startPage() {
     if (alone !== sky.kites.length < 2 || first) rest();
     const rows = topScores(sky.kites, room.sessionId).map(({ kite, place }) => (
       `${place}. ${kite.name}${kite.id === room.sessionId ? ' (you)' : ''}  ✂ ${kite.score}`));
+    el('cuts').textContent = server.score;
     if (rows.join('\n') === scores) return;
     scores = rows.join('\n');
     el('scores').replaceChildren(...rows.map((textContent) => Object.assign(document.createElement('li'), { textContent })));
@@ -236,7 +237,7 @@ function startPage() {
       room.onMessage('shout', onShout);
       room.onLeave(() => showStart('Connection lost'));
       el('start').hidden = true;
-      el('game').hidden = false;
+      el('game').hidden = el('mine').hidden = false;
       document.body.classList.add('playing');
       el('play').blur();
     } catch (error) {

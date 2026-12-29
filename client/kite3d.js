@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DESIGNS, paintKite } from './designs.js';
+import { stringPoint } from './space.js';
 
 export const colourOf = (kite) => DESIGNS[kite.design].colour;
 
@@ -89,7 +90,7 @@ export function text(words, colour = '#fff5e6', box) {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, toneMapped: false, sizeAttenuation: false }));
-  sprite.scale.set((canvas.width / 64) * 0.062, 0.062, 1);
+  sprite.scale.set((canvas.width / 64) * 0.045, 0.045, 1);
   return sprite;
 }
 
@@ -128,11 +129,11 @@ export function makeKite(kite, isMe) {
   };
 }
 
-const SEGMENTS = 28;
-const along = new THREE.Vector3();
+const SEGMENTS = 44;
+const ahead = new THREE.Vector3();
 const toCamera = new THREE.Vector3();
 const across = new THREE.Vector3();
-const point = new THREE.Vector3();
+const [here, next] = [new THREE.Vector3(), new THREE.Vector3()];
 
 // A thin strip that always faces the camera and keeps the same thickness on screen.
 export function makeString(colour) {
@@ -142,21 +143,30 @@ export function makeString(colour) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(index);
-  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.6), side: THREE.DoubleSide, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.7), side: THREE.DoubleSide, toneMapped: false });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   return {
     mesh,
-    update(from, to, sag, camera) {
-      along.subVectors(to, from).normalize();
+    // `sag` hangs the string down, and `ripple` runs waves along it while it is slack.
+    update({ anchor, tip, hand, sag, ripple, time, camera }) {
+      const place = (i, into) => {
+        const t = (i / SEGMENTS) ** 2; // more points near the hand, where it bends most
+        into.copy(stringPoint(anchor, tip, hand, t));
+        const middle = 4 * t * (1 - t);
+        into.y -= sag * middle;
+        into.x += ripple * middle * Math.sin(t * 16 - time * 5);
+      };
+      place(0, here);
       for (let i = 0; i <= SEGMENTS; i++) {
-        const t = i / SEGMENTS;
-        point.lerpVectors(from, to, t);
-        point.y -= sag * 4 * t * (1 - t);
-        toCamera.subVectors(camera.position, point);
-        const half = Math.max(0.0012, toCamera.length() * 0.0012);
-        across.crossVectors(along, toCamera).normalize().multiplyScalar(half);
-        positions.set([point.x - across.x, point.y - across.y, point.z - across.z, point.x + across.x, point.y + across.y, point.z + across.z], i * 6);
+        if (i < SEGMENTS) {
+          place(i + 1, next);
+          ahead.subVectors(next, here);
+        }
+        toCamera.subVectors(camera.position, here);
+        across.crossVectors(ahead, toCamera).normalize().multiplyScalar(toCamera.length() * 0.001);
+        positions.set([here.x - across.x, here.y - across.y, here.z - across.z, here.x + across.x, here.y + across.y, here.z + across.z], i * 6);
+        here.copy(next);
       }
       geometry.attributes.position.needsUpdate = true;
     },
@@ -191,56 +201,50 @@ export function makePerson(colour) {
   return { group, dispose: () => shirt.dispose() };
 }
 
-// A right fist holding the string upright, with the arm reaching in from the side.
-function makeFist() {
-  const fist = new THREE.Group();
-  const add = (geometry, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, SKIN);
-    mesh.position.set(x, y, z);
-    fist.add(mesh);
-    return mesh;
-  };
-  // Four fingers curl round the string, thickest in the middle.
-  for (const [i, thick] of [0.0215, 0.023, 0.022, 0.019].entries()) {
-    const [around, y] = [0.034 - i * 0.002, 0.052 - i * 0.037];
-    const arc = 4.1;
-    add(new THREE.TorusGeometry(around, thick, 12, 22, arc), 0, y, 0).rotation.set(Math.PI / 2, 0, -0.9);
-    const tip = new THREE.SphereGeometry(thick, 12, 10);
-    add(tip, Math.cos(arc - 0.9) * around, y, Math.sin(arc - 0.9) * around);
-  }
-  add(new THREE.SphereGeometry(0.062, 20, 16), 0.052, -0.002, 0.012).scale.set(0.82, 1.32, 0.8);
-  const thumb = add(new THREE.CapsuleGeometry(0.0225, 0.062, 6, 12), 0.012, 0.074, 0.03);
-  thumb.rotation.set(0.35, 0, 1.25);
-  add(new THREE.SphereGeometry(0.034, 14, 12), 0.05, 0.05, 0.03);
-  // The wrist widens into the forearm, towards the player's side.
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.078, 0.95, 20), SKIN);
-  arm.geometry.translate(0, -0.475, 0);
-  arm.position.set(0.062, -0.006, 0.02);
-  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0.88, -0.36, 0.3).normalize());
-  fist.add(arm);
-  return fist;
+// Pictures of a right hand and arm, drawn by tools/draw-hands.py, which uses the same edges.
+const HAND_SIZE = 0.33; // one drawing unit, about a hand's length, one step ahead of the eye
+const [LEFT, RIGHT, TOP, BOTTOM] = [-0.75, 6.2, 0.85, -1.75];
+
+// `x` and `y` say which point of the drawing holds the string.
+function makeHand(name, x, y, order) {
+  const map = new THREE.TextureLoader().load(`/photos/hand-${name}.webp`);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const geometry = new THREE.PlaneGeometry(RIGHT - LEFT, TOP - BOTTOM).translate((LEFT + RIGHT) / 2 - x, (TOP + BOTTOM) / 2 - y, 0).scale(HAND_SIZE, HAND_SIZE, 1);
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  mesh.renderOrder = order;
+  return mesh;
 }
 
-// The player's own hands: one holds the string, the other reaches over it to pull.
-export function makeHands(colour) {
+// The player's own hands. They ride with the camera, so x is right, y is up and z is towards the player.
+export function makeHands() {
   const group = new THREE.Group();
-  const right = makeFist();
-  const left = makeFist();
+  const [grip, open, left] = [makeHand('grip', -0.2, 0.13, 11), makeHand('open', 0.12, 0.17, 11), makeHand('pull', -0.38, -0.06, 12)];
   left.scale.x = -1;
-  const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 1.2, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.6), toneMapped: false }));
+  const right = new THREE.Group();
+  right.add(grip, open);
+  const string = new THREE.Mesh(new THREE.PlaneGeometry(0.0022, 1.2), new THREE.MeshBasicMaterial({ color: '#f4efe4', depthTest: false, toneMapped: false }));
   string.position.y = -0.6;
+  string.renderOrder = 10;
   group.add(string, right, left);
   let reach = 0; // 0 one hand, 1 both hands working
   let turn = 0;
+  let jerk = 0;
   return {
     group,
-    update(dt, speed) {
-      const effort = Math.min(1, Math.abs(speed) / 140);
-      reach += ((speed < -8 ? 1 : 0) - reach) * Math.min(1, dt * 10);
-      turn += dt * (4 + effort * 9) * effort;
-      // Pulling: hand over hand. Letting out: the string slips through one hand.
-      right.position.y = speed < 0 ? Math.sin(turn) * 0.035 * reach : Math.sin(turn * 3) * 0.004 * effort;
-      left.position.set(-0.55 * (1 - reach), 0.14 - Math.sin(turn) * 0.05, -0.02);
+    update(dt, { reel, tug, input }) {
+      const pulling = !!input.pull && !tug;
+      reach += ((pulling ? 1 : 0) - reach) * Math.min(1, dt * 9);
+      jerk += ((tug > 0 ? 1 : 0) - jerk) * Math.min(1, dt * (tug > 0 ? 26 : 7));
+      turn = pulling ? turn + dt * 8 : 0;
+      open.visible = reel > 20;
+      grip.visible = !open.visible;
+      // Pulling: one hand draws down while the other reaches up for more. A tug is one sharp draw.
+      const stroke = Math.sin(turn);
+      right.position.set(0, stroke * 0.05 * reach - jerk * 0.1, 0);
+      right.rotation.z = jerk * 0.1 + stroke * 0.03 * reach;
+      left.position.set(-1.5 * (1 - reach), 0.1 - stroke * 0.06 - 0.25 * (1 - reach), 0);
+      left.rotation.z = stroke * 0.04;
       left.visible = reach > 0.03;
     },
   };
