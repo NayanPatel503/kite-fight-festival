@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { watchInput } from '../client/input.js';
 import { cutText, frameTime, topScores } from '../client/main.js';
 
-function setup() {
+function setup({ mouse = true } = {}) {
   const target = new EventTarget();
   const buttons = Object.fromEntries(['pull', 'release', 'tug', 'shout', 'sky'].map((k) => [k, new EventTarget()]));
   const seen = [];
   let tugs = 0;
   let shouts = 0;
-  watchInput(target, buttons, (input) => seen.push(input), { tug: () => { tugs++; }, shout: () => { shouts++; } });
+  watchInput(target, buttons, (input) => seen.push(input), { tug: () => { tugs++; }, shout: () => { shouts++; } }, () => mouse);
   const fire = (on, type, props) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
   return { target, buttons, seen, fire, last: () => seen.at(-1), tugs: () => tugs, shouts: () => shouts };
 }
@@ -36,10 +36,11 @@ test('each press of space or the button is one tug, however long it is held', ()
   assert.equal(seen.length, 0);
 });
 
-test('S or a tap on the sky tugs', () => {
+test('S or a click on the sky tugs', () => {
   const { target, buttons, fire, tugs } = setup();
   fire(target, 'keydown', { code: 'KeyS' });
-  fire(buttons.sky, 'pointerdown', { pointerId: 1 });
+  fire(buttons.sky, 'mousedown', { button: 0 });
+  fire(target, 'mouseup', { button: 0 });
   assert.equal(tugs(), 2);
 });
 
@@ -51,6 +52,46 @@ test('scrolling down pulls and up releases, until the wheel stops', async () => 
   assert.deepEqual(last(), { ...none, release: true });
   await new Promise((resolve) => { setTimeout(resolve, 300); });
   assert.deepEqual(last(), none);
+});
+
+test('holding the left button tugs once, then pulls until let go', async () => {
+  const { target, buttons, fire, last, seen, tugs } = setup();
+  fire(buttons.sky, 'mousedown', { button: 0 });
+  assert.equal(seen.length, 0);
+  await new Promise((resolve) => { setTimeout(resolve, 300); });
+  assert.deepEqual(last(), { ...none, pull: true });
+  fire(target, 'mouseup', { button: 0 });
+  assert.deepEqual(last(), none);
+  assert.equal(tugs(), 1);
+});
+
+test('a quick click never starts a pull', async () => {
+  const { target, buttons, fire, seen } = setup();
+  fire(buttons.sky, 'mousedown', { button: 0 });
+  fire(target, 'mouseup', { button: 0 });
+  await new Promise((resolve) => { setTimeout(resolve, 300); });
+  assert.equal(seen.length, 0);
+});
+
+test('holding the right button releases, and the middle button shouts', () => {
+  const { target, buttons, fire, last, shouts, tugs } = setup();
+  fire(buttons.sky, 'mousedown', { button: 2 });
+  assert.deepEqual(last(), { ...none, release: true });
+  fire(target, 'mouseup', { button: 2 });
+  assert.deepEqual(last(), none);
+  fire(buttons.sky, 'mousedown', { button: 1 });
+  assert.equal(shouts(), 1);
+  assert.equal(tugs(), 0);
+});
+
+test('when playing with buttons, clicking and scrolling the sky do nothing', () => {
+  const { buttons, fire, tugs, seen } = setup({ mouse: false });
+  for (const button of [0, 1, 2]) fire(buttons.sky, 'mousedown', { button });
+  fire(buttons.sky, 'wheel', { deltaY: 100 });
+  assert.equal(tugs(), 0);
+  assert.equal(seen.length, 0);
+  fire(buttons.tug, 'pointerdown', { pointerId: 1 });
+  assert.equal(tugs(), 1);
 });
 
 test('Q or the button shouts once per press', () => {

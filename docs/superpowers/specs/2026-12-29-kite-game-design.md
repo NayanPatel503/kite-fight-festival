@@ -82,7 +82,8 @@ All numbers here are starting values to tune by playing **(my call)**.
 - **Pull** (hold): the nose holds still, and the kite flies where it points while the string shortens.
 - **Release** (hold): the string lengthens, and the wind carries the kite.
 - Left alone, the kite settles downwind in the sky.
-- Mouse: scroll down to pull, scroll up to release, click to tug. Keyboard: A to pull, S to tug, D to release, with the arrows, W and Space as well. Q to shout.
+- On a computer, ⚙ chooses the mouse or on-screen buttons; the mouse is the default. Phones always use the buttons.
+- Mouse: left click to tug, hold left or scroll down to pull, hold right or scroll up to release, press the wheel to shout. Keyboard: A to pull, S to tug, D to release, with the arrows, W and Space as well. Q to shout.
 - A player with good timing can cross the sky in about 3 seconds with the wind and 7 against it.
 
 **Wind:** one direction and strength for the whole sky. It changes smoothly every 20 to 40 seconds, and an arrow shows it.

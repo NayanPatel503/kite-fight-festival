@@ -1,11 +1,13 @@
 const KEYS = {
   KeyA: 'pull', KeyW: 'pull', ArrowUp: 'pull', KeyD: 'release', ArrowDown: 'release', KeyS: 'tug', Space: 'tug', KeyQ: 'shout',
 };
+const HOLD_MS = 220; // holding the left button this long turns a tug into a pull
 const WHEEL_MS = 220; // a turning wheel counts as held for this long after each click of it
 
-export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, taps) {
+export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, taps, mouseOn) {
   const held = new Map(); // what is pressing -> action, so a key and a finger can overlap
   let last = '';
+  let pullStart;
 
   const update = () => {
     const actions = new Set(held.values());
@@ -32,11 +34,12 @@ export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, ta
     update();
   });
   target.addEventListener('blur', () => {
+    clearTimeout(pullStart);
     held.clear();
     update();
   });
 
-  for (const [button, tap] of [[tug, taps.tug], [sky, taps.tug], [shout, taps.shout]]) {
+  for (const [button, tap] of [[tug, taps.tug], [shout, taps.shout]]) {
     button.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       tap();
@@ -44,10 +47,33 @@ export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, ta
     button.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  sky.addEventListener('contextmenu', (e) => e.preventDefault());
+  sky.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    if (!mouseOn()) return;
+    if (e.button === 0) {
+      taps.tug();
+      pullStart = setTimeout(() => {
+        held.set('mouse0', 'pull');
+        update();
+      }, HOLD_MS);
+    }
+    if (e.button === 1) taps.shout();
+    if (e.button === 2) {
+      held.set('mouse2', 'release');
+      update();
+    }
+  });
+  target.addEventListener('mouseup', (e) => {
+    if (e.button === 0) clearTimeout(pullStart);
+    held.delete(`mouse${e.button}`);
+    update();
+  });
+
   let wheelStop;
   sky.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (!e.deltaY) return;
+    if (!e.deltaY || !mouseOn()) return;
     held.set('wheel', e.deltaY > 0 ? 'pull' : 'release');
     update();
     clearTimeout(wheelStop);

@@ -50,6 +50,9 @@ function startPage() {
   let giveUp;
   let silent = 0;
   let scores = '';
+  // Phones have no mouse, so they always play with the buttons.
+  const hasMouse = matchMedia('(any-pointer: fine)').matches;
+  let withMouse = hasMouse && localStorage.getItem('controls') !== 'buttons';
   let released = false;
   let tugs = 0;
   let newsTimer;
@@ -61,8 +64,8 @@ function startPage() {
   function restingText() {
     if (away) return 'Weak connection. Bringing you back…';
     if (!localStorage.getItem('learned')) {
-      if (!released) return 'Hold Release to let your kite fly out';
-      if (tugs < 3) return 'Tap Tug when the yellow tip points where you want to go';
+      if (!released) return withMouse ? 'Hold the right mouse button to let your kite fly out' : 'Hold Release to let your kite fly out';
+      if (tugs < 3) return `${withMouse ? 'Click' : 'Tap Tug'} when the yellow tip points where you want to go`;
     }
     return sky.kites.length < 2 ? 'Waiting for another player' : '';
   }
@@ -146,6 +149,28 @@ function startPage() {
     el('sound').setAttribute('aria-pressed', sound.isOn());
   }
 
+  function showControls() {
+    document.body.classList.toggle('mouse', withMouse);
+    el(withMouse ? 'with-mouse' : 'with-buttons').checked = true;
+    if (room) rest();
+  }
+  function openSettings(open) {
+    el('settings').hidden = !open;
+    el('gear').setAttribute('aria-expanded', open);
+  }
+  el('gear').hidden = !hasMouse;
+  el('gear').addEventListener('click', () => {
+    openSettings(el('settings').hidden);
+    el('gear').blur();
+  });
+  el('settings').addEventListener('change', (e) => {
+    withMouse = e.target.value === 'mouse';
+    localStorage.setItem('controls', e.target.value);
+    e.target.blur(); // or the keys would not reach the kite
+    openSettings(false);
+    showControls();
+  });
+  showControls();
   pickShout(favourite);
   showSound();
   el('sound').addEventListener('click', () => {
@@ -241,7 +266,7 @@ function startPage() {
       tell('Well flown! Now cross a rival’s string, then pull to cut it', 6000);
     },
     shout: shoutOut,
-  });
+  }, () => withMouse);
 
   // Closing the page gives the place to someone else at once.
   window.addEventListener('pagehide', () => room?.leave());

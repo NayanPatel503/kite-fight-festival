@@ -13,12 +13,14 @@ Open http://localhost:2567 in two windows, or on two devices.
 
 **On a phone:** connect it to the same Wi-Fi as this computer and open `http://<computer's address>:2567`. On Linux, `hostname -I` shows the address. Hold the phone sideways.
 
-| Action | Mouse | Keyboard | Phone |
+| Action | Mouse | Keyboard | Buttons |
 |---|---|---|---|
-| Tug: dart where the nose points | Click the sky | S or Space | Tug, or tap the sky |
-| Pull | Scroll down | A, W or ↑ | Pull |
-| Release | Scroll up | D or ↓ | Release |
-| Shout, once every 3 seconds | The shout button | Q | The shout button; ▴ to choose another |
+| Tug: dart where the nose points | Left click | S or Space | Tug |
+| Pull | Hold left, or scroll down | A, W or ↑ | Pull |
+| Release | Hold right, or scroll up | D or ↓ | Release |
+| Shout, once every 3 seconds | Press the wheel | Q | The shout button; ▴ to choose another |
+
+The ⚙ button at the top right chooses between playing with the mouse and with buttons on the screen. The keys work either way. Phones always use the buttons.
 
 The kite's nose keeps turning. Tug when it points where you want to go. Cross a rival's string, then pull, tug or release to cut it. A still string takes the most damage.
 
