@@ -1,0 +1,193 @@
+# Kite Fighting Game: Design
+
+Status: approved 2026-12-29. After approval the owner set two more facts: most players are in India, and running the game must cost nothing. Items marked **(my call)** were not decided by the owner and can be changed.
+
+## 1. What we are making and why
+
+A real-time kite-fighting game in the browser. About 100 people share one live sky, cut each other's strings, and shout when it happens. People get in with one tap, or through a link from a friend, with nothing to install.
+
+The moment the game exists for: you cut someone's kite, and everyone nearby sees it and hears you shout.
+
+## 2. Goals
+
+- 100 people in one sky, in real time, on phones and laptops.
+- From opening a link to flying in under 10 seconds on a normal 4G phone **(my call)**.
+- Three ways in: Play now, invite link, private sky.
+- Shout button for everyone. Live voice in private skies only.
+- Four protections: mute, remove, bad-word filter for names, shout limit.
+
+**Not in the first version:** accounts, saved history, computer-controlled kites, a shop, 3D, app store releases, live voice in public skies, player reporting.
+
+**It has failed if** flying feels laggy, cuts feel random or unfair, or joining takes several steps.
+
+## 3. What the player sees
+
+### Start screen
+
+    KITE FIGHT
+    Name: [ Asha          ]
+    [ PLAY NOW ]
+    [ CREATE PRIVATE SKY ]
+
+Opening a link shows the name box and one **Join** button. The name is remembered on that device.
+
+### In the sky
+
+     ✂ 7   Rank 12/86     🏆 Asha 15     [map ▫]  [⚙]
+     --------------------------------------------------
+          ◆ Ravi: "KAAT GAYI!"
+            \              ◆ Meena
+             \      ✕     /             ◆
+              \    /  \  /             /
+     __🏠______\__/____\/______🏠_____/__🏠__  → sky continues
+     [ ◀ ] [ ▶ ]    [ PULL ] [ RELEASE ]    [ SHOUT ]
+
+The view follows your own kite and shows the same width of sky, about 20 rooftops, on every device, so a bigger screen gives no advantage **(my call)**. "Nearby" means inside that view, for seeing kites and for hearing shouts. The small map shows where the kites are across the whole sky. The ⚙ panel holds the player list, copy-link button, sound switch and, in private skies, the microphone switch.
+
+## 4. Joining
+
+| Way in | What happens |
+|---|---|
+| **Play now** | You enter the busiest public sky that has space. If there is none, a new one opens. |
+| **Invite link (public sky)** | You enter the same sky as your friend, on the free rooftop nearest to theirs. |
+| **Private sky link** | Only people with the link can enter. Play now never sends anyone there. |
+
+- Each sky holds 100 people.
+- If a public invite link points to a sky that is full or closed, the player sees a message and a Play now button **(my call)**.
+- If a private sky is full, the player sees "This sky is full" and a Try again button **(my call)**.
+- A private sky closes 10 minutes after the last person leaves. After that its link stops working **(my call)**.
+- If your connection drops, you have 20 seconds to come back with your score **(my call)**. Your kite cannot be cut during that time and is hidden from others.
+- Skies live in memory only. Restarting the server ends all skies.
+
+## 5. How the kite fight works
+
+All numbers here are starting values to tune by playing **(my call)**.
+
+**The sky:** a flat side view with 100 rooftops in a row. Each player gets one rooftop. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. New players get the free rooftop closest to the most crowded area, unless an invite link places them near a friend.
+
+**Flying:**
+- Left and right steer the kite.
+- Holding Pull shortens the string, and the kite climbs fast.
+- Holding Release lengthens the string, and the wind carries the kite away.
+- With no buttons held, the kite floats and drifts slightly with the wind.
+- Keyboard: arrow keys to steer, W to pull, S to release, Space to shout.
+
+**Wind:** one direction and strength for the whole sky. It changes smoothly every 20 to 40 seconds, and an arrow shows it.
+
+**Cutting:**
+1. Each string is a straight line from the rooftop to the kite and starts with 100 strength.
+2. Crossing alone does no damage. Damage comes only from a string moving through Pull or Release, so every cut is something a player did. Steering does not count.
+3. The faster your string moves, the more your rival's string loses. Pull and Release count equally. A string that is itself moving takes half damage, so staying still is the weakest choice. A string at its shortest or longest limit counts as still.
+4. A string at 0 snaps, and the player on the other side scores one cut.
+5. If both snap in the same server step, both players score.
+6. Every crossing counts at the same time. If several strings are crossing yours, the cut goes to the one that did the most damage in the last 2 seconds.
+7. Strength refills slowly when nothing is crossing.
+
+Crossing strings spark, make a scraping sound and show a strength bar, so a cut never feels random.
+
+**After a cut:** your kite floats away for 3 seconds, then you return with a new one on the same rooftop. For the first 2 seconds a new kite cannot cut or be cut.
+
+**Winning:** most cuts in 5 minutes. The winner is shown for 5 seconds, scores go back to zero, and play continues without stopping. Ties go to whoever reached the score first. Someone who joins midway starts at zero. If nobody made a cut, no winner is shown. There are no teams: friends can cut each other.
+
+## 6. Shouting and voice
+
+**Shout button (every sky):** tap for the last shout used, or hold to choose from about 8 ready-made shouts, such as "Kaat gayi!". Nearby players hear it and see a bubble over your kite. Shouting is always the player's choice; after a cut the button glows to invite one **(my call)**. Shouts are short recorded sounds. The final list and recordings come from the owner; placeholder sounds are used until then.
+
+**Live voice (private skies only):** off until you switch the microphone on, then hold a button to talk. You hear only the players near your kite, up to the 8 closest **(my call)**. If voice fails, the game carries on without it.
+
+## 7. Protections
+
+These four were chosen by the owner. No others are included.
+
+| Protection | How it behaves |
+|---|---|
+| **Mute** | Tap a player in the list. You stop hearing their voice and shouts and seeing their bubbles. Only you are affected, and it lasts until you leave that sky. |
+| **Remove** | Only the creator of a private sky can do this. The removed player cannot rejoin that sky from the same browser. Without accounts, a different browser gets around it. |
+| **Bad words in names** | Checked on the server against a word list in English and Hindi **(my call)**. A blocked name shows "Please choose another name". |
+| **Shout limit** | One shout every 3 seconds, enforced by the server. The button shows the wait. |
+
+The creator is recognised by a secret key saved in their browser, so they keep the Remove button after a refresh.
+
+## 8. Approaches considered
+
+| | Approach | Trade-off |
+|---|---|---|
+| 1 | Everything by hand | Full control, but we write joining, room filling and reconnecting ourselves |
+| **2** | **Browser game + Colyseus (chosen)** | Those parts are ready-made; we depend on one library |
+| 3 | Unity or Godot | Best for 3D and app stores, but a bigger download, so links open slowly |
+
+Approach 2 was recommended and presented as the choice, because quick joining is central to the idea.
+
+## 9. How it is built
+
+- **Language:** JavaScript for both the browser and the server (Node).
+- **Drawing:** the browser's built-in canvas.
+- **Multiplayer:** Colyseus 0.18. One Colyseus room is one sky. `joinOrCreate` with `sortBy` handles Play now, `joinById` handles links, private rooms stay out of Play now, and `allowReconnection` handles dropped connections.
+- **Voice:** LiveKit, one voice room per private sky. The server issues the access key only to players in that sky.
+- **Storage:** none. No database.
+
+**The server decides everything that matters.** Browsers send only button presses. The server moves the kites, checks crossings, counts cuts and sends results. The player's own kite moves instantly on their screen and is gently corrected by the server.
+
+**Keeping 100 players smooth:**
+- The server steps 30 times a second and sends positions 15 times a second.
+- Each player receives detail only for kites near their view. Map dots for everyone go out once a second.
+- Colyseus can filter data per player (StateView), but its documentation warns that this is not optimised for large datasets. So kite positions go out as our own compact "nearby kites" messages, and Colyseus shared state carries only names, scores, wind and the timer.
+- The server judges cuts from its own positions, without rewinding time for slow connections. The aim is a round trip under 100 ms for most players; step 2 is also played with 100 ms of added delay **(my call)**.
+- Crossings are checked only between strings close enough to touch.
+
+## 10. Build order
+
+Each step ends with something that can be played or measured.
+
+1. **One kite** that feels good to fly.
+2. **Two players cutting strings.** Stop here and play it. If it is not fun, fix that before going on.
+3. **Big sky with 100 simulated players.** Must meet the targets below.
+4. **Joining:** Play now, invite links, private skies, reconnecting, name filter, Remove.
+5. **Shouts, mute, shout limit, leaderboard, wind, sounds.**
+6. **Put it online** and play with real people on phones.
+7. **Live voice** in private skies. The game goes online without it at step 6, and no voice account is needed before this step.
+
+**Targets for step 3 (my call):**
+- 100 simulated players for 10 minutes with no disconnects, first on a development computer limited to 2 processors, then on the real free server at step 6.
+- 95% of server steps finish within 15 ms.
+- Each player receives no more than 10 KB per second.
+- At least 50 frames per second on a mid-range Android phone.
+
+**Tests:** automated tests for string crossing, wear, scoring, joining rules and the four protections. The 100-player simulation is kept as a script and run again before each release.
+
+## 11. Running it for free
+
+The owner requires zero running cost. Most players are in India. Limits were read from the official pages on 2026-12-29 unless marked.
+
+| Need | Free choice | Limit |
+|---|---|---|
+| Game server | Oracle Cloud Always Free, home region Mumbai or Hyderabad | 2 Arm processors and 12 GB memory. Free machines can be out of stock, and Oracle may take back idle ones. The home region cannot be changed later (not checked). Sign-up normally asks for a bank card (not checked). |
+| Live voice | LiveKit Cloud free plan | 5,000 player-minutes a month, 100 people connected. When used up, voice is off until the next month and the game carries on. |
+| Web address | A free subdomain with a free https certificate | Not a custom name such as kitefight.com |
+| Shout sounds | Recorded by the owner | None |
+
+**If Oracle has no free machine:** for planned play sessions, run the server on the owner's own computer through a free Cloudflare quick tunnel. It works only while that computer is on, the link changes each time, and Cloudflare offers it for testing only. Render's free plan is the last resort: its nearest location is Singapore, and it sleeps after 15 minutes without players and takes about a minute to wake.
+
+**What free does not give:** guaranteed uptime, a custom web address, unlimited voice, or proven room for several full skies at once. The number of full skies one free server can hold is measured in step 3 and again on the real server in step 6.
+
+**Traffic estimate, not measured:** about 5 KB per second per player, or roughly 1.4 TB a month for one sky that is full day and night.
+
+**If money is available later:** a DigitalOcean server is $12 to $18 a month, and the LiveKit Ship plan is $50 a month for 150,000 player-minutes.
+
+## 12. Constraints
+
+- Zero running cost. No paid service is used without the owner's decision.
+- No source file over 1,000 lines and no file over 1 MB in the project.
+- Works on current Chrome, Safari, Firefox and Edge, on phones and laptops.
+- Phones are played in landscape **(my call)**.
+- Microphones work only over a secure (https) address, so the online version needs one.
+
+## 13. Known risks
+
+- **Fun:** the controls and cutting may need several rounds of tuning. Step 2 exists for this.
+- **Empty skies:** without computer-controlled kites, Play now is dull when few people are online. Launching with a planned event would help.
+- **100 players is unproven** until step 3 passes.
+
+## 14. Left to the builder
+
+Folder layout, message format, exact art, tuning values, test tools, and how the browser smooths movement.
