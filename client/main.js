@@ -1,0 +1,123 @@
+import { stepKite } from '../shared/flight.js';
+import { draw } from './draw.js';
+import { watchInput } from './input.js';
+
+const SNAPSHOT_MS = 1000 / 15;
+
+// Seconds to move this frame. Capped, so a paused tab does not fast-forward.
+export const frameTime = (elapsed) => Math.min(elapsed, 1 / 6);
+
+const mix = (from, to, t) => from + (to - from) * t;
+
+// Nudge our own predicted kite towards what the server says.
+function correct(mine, server) {
+  const jump = Math.abs(mine.len - server.len) > 60 || (mine.down > 0) !== (server.down > 0);
+  const { a, va, len, reel, ...exact } = server;
+  Object.assign(mine, exact);
+  for (const key of ['a', 'va', 'len', 'reel']) mine[key] = mix(mine[key], server[key], jump ? 1 : 0.1);
+}
+
+function between(before, now, t) {
+  if (!before || (before.down > 0) !== (now.down > 0)) return now;
+  return { ...now, a: mix(before.a, now.a, t), len: mix(before.len, now.len, t), down: mix(before.down, now.down, t) };
+}
+
+function startPage() {
+  const el = (id) => document.getElementById(id);
+  const canvas = el('sky');
+  const ctx = canvas.getContext('2d');
+  const buttons = { left: el('left'), right: el('right'), pull: el('pull'), release: el('release') };
+
+  let room = null;
+  let mine = null;
+  let input = {};
+  let sky = { wind: 1, kites: [] };
+  let before = new Map();
+  let skyAt = 0;
+  let newsTimer;
+
+  const waitingText = () => (sky.kites.length < 2 ? 'Waiting for another player' : '');
+  function tell(text) {
+    el('news').textContent = text;
+    clearTimeout(newsTimer);
+    newsTimer = setTimeout(() => { el('news').textContent = waitingText(); }, 2500);
+  }
+
+  function showStart(problem) {
+    room = mine = null;
+    sky = { wind: 1, kites: [] };
+    document.body.classList.remove('playing');
+    el('game').hidden = true;
+    el('start').hidden = false;
+    el('play').disabled = false;
+    el('problem').hidden = !problem;
+    el('problem').textContent = problem;
+    if (problem) el('play').textContent = 'Play again';
+  }
+
+  function onSky(next) {
+    const alone = sky.kites.length < 2;
+    before = new Map(sky.kites.map((kite) => [kite.id, kite]));
+    sky = next;
+    skyAt = performance.now();
+    const server = sky.kites.find((kite) => kite.id === room.sessionId);
+    if (!server) return;
+    if (mine) correct(mine, server);
+    else mine = { ...server, input };
+    if (alone !== sky.kites.length < 2 || !before.size) el('news').textContent = waitingText();
+    el('scores').replaceChildren(...sky.kites.map((kite) => {
+      const row = document.createElement('li');
+      row.textContent = `✂ ${kite.score}  ${kite.name}${kite.id === room.sessionId ? ' (you)' : ''}`;
+      return row;
+    }));
+  }
+
+  function onCut({ by, cut }) {
+    const name = (id) => sky.kites.find((kite) => kite.id === id)?.name ?? 'Your rival';
+    tell(by === room.sessionId ? `You cut ${name(cut)}!` : `${name(by)} cut you!`);
+  }
+
+  el('name').value = localStorage.getItem('name') ?? '';
+  el('start').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = el('name').value.trim();
+    localStorage.setItem('name', name);
+    el('play').disabled = true;
+    try {
+      const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name });
+      room = joined;
+      room.onMessage('sky', onSky);
+      room.onMessage('cut', onCut);
+      room.onLeave(() => showStart('Connection lost'));
+      el('start').hidden = true;
+      el('game').hidden = false;
+      document.body.classList.add('playing');
+      el('play').blur();
+    } catch (error) {
+      console.error(error);
+      showStart('Could not join. Check your connection and try again.');
+    }
+  });
+
+  watchInput(window, buttons, (next) => {
+    input = next;
+    if (mine) mine.input = next;
+    room?.send('input', next);
+  });
+
+  let lastFrame = performance.now();
+  function frame(now) {
+    const dt = frameTime(Math.max(0, now - lastFrame) / 1000);
+    lastFrame = now;
+    const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.round(n * Math.min(2, devicePixelRatio)));
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    if (mine && !mine.down) stepKite(mine, sky.wind, dt);
+    const t = Math.min(1, Math.max(0, now - skyAt) / SNAPSHOT_MS);
+    const kites = sky.kites.map((kite) => (kite.id === mine?.id ? mine : between(before.get(kite.id), kite, t)));
+    draw(ctx, { kites, me: mine?.id, wind: sky.wind });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+if (typeof document !== 'undefined') startPage();

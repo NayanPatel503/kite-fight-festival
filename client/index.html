@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kite Fight</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2350; color: #fff5e6;
+    font: 600 16px/1.4 system-ui, sans-serif; overscroll-behavior: none; }
+  [hidden] { display: none !important; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  button, input { font: inherit; border-radius: 12px; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #fff5e6; outline-offset: 2px; }
+
+  #start { position: fixed; inset: 0; margin: auto; width: min(22rem, 90vw); height: fit-content;
+    padding: 1.25rem 1.5rem; display: grid; gap: .75rem; background: #1d1838ee; border-radius: 20px; }
+  #start h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; }
+  #start p { margin: 0; font-weight: 400; }
+  #start input { width: 100%; padding: .7rem .9rem; border: 2px solid #a08fc9; background: #fff5e6; color: #1d1838; }
+  #start button { padding: .8rem; border: 0; background: #ffc53d; color: #1d1838; font-size: 1.1rem; }
+  #problem { color: #ffc53d; }
+
+  #scores { position: fixed; top: max(.6rem, env(safe-area-inset-top)); left: max(.8rem, env(safe-area-inset-left));
+    margin: 0; padding: .4rem .8rem; list-style: none; background: #1d1838b0; border-radius: 12px; }
+  #news { position: fixed; top: max(.6rem, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    margin: 0; padding: .4rem 1rem; background: #1d1838b0; border-radius: 12px; }
+  #news:empty { display: none; }
+
+  #controls div { position: fixed; bottom: max(.8rem, env(safe-area-inset-bottom)); display: flex; gap: .7rem; }
+  #controls div:first-child { left: max(.8rem, env(safe-area-inset-left)); }
+  #controls div:last-child { right: max(.8rem, env(safe-area-inset-right)); }
+  #controls button { min-width: 72px; height: 68px; padding: 0 .9rem; border: 2px solid #fff5e680;
+    background: #1d1838c0; color: #fff5e6; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; }
+  #controls button:active { background: #ffc53d; color: #1d1838; }
+
+  #turn { display: none; position: fixed; inset: 0; place-items: center; background: #2b2350; font-size: 1.3rem; }
+  @media (orientation: portrait) and (pointer: coarse) { body.playing #turn { display: grid; } }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="The sky with both kites"></canvas>
+
+<form id="start">
+  <h1>Kite Fight</h1>
+  <p>Cross your rival's string, then pull or release to cut it. A still string is the easiest to cut.</p>
+  <label for="name">Your name</label>
+  <input id="name" maxlength="16" required autocomplete="nickname">
+  <p id="problem" role="alert" hidden></p>
+  <button id="play">Play</button>
+</form>
+
+<div id="game" hidden>
+  <ul id="scores" aria-label="Cuts"></ul>
+  <p id="news" role="status"></p>
+  <div id="controls">
+    <div><button type="button" id="left" aria-label="Left">◀</button><button type="button" id="right" aria-label="Right">▶</button></div>
+    <div><button type="button" id="pull">Pull</button><button type="button" id="release">Release</button></div>
+  </div>
+</div>
+
+<div id="turn">Turn your phone sideways</div>
+
+<script src="/colyseus.js"></script>
+<script type="module" src="/main.js"></script>
+</body>
+</html>
