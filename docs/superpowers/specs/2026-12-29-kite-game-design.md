@@ -196,7 +196,7 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 - Zero running cost. No paid service is used without the owner's decision.
 - No source file over 1,000 lines and no file over 1 MB in the project.
 - Works on current Chrome, Safari, Firefox and Edge, on phones and laptops.
-- Phones are played in landscape **(my call)**. With auto-rotate off the game turns itself, and a button fills the screen, or explains how where the browser does not allow it. Phones have the same settings button as computers: play with the buttons, or by touching the sky (left side tug and pull, right side release) **(my call)**.
+- Phones are played in landscape **(my call)**. With auto-rotate off the game turns itself, and a button fills the screen, or explains how where the browser does not allow it. Phones have the same settings button as computers: play by touching the sky (left side tug and pull, right side release), which is the start setting by the owner's choice, or with the buttons.
 - Microphones work only over a secure (https) address, so the online version needs one.
 
 ## 13. Known risks

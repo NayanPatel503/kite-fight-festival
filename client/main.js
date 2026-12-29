@@ -51,8 +51,8 @@ function startPage() {
   let silent = 0;
   let scores = '';
   const hasMouse = matchMedia('(any-pointer: fine)').matches;
-  // On the sky itself, with a mouse or fingers, instead of the buttons. Phones start with the buttons.
-  let withMouse = (localStorage.getItem('controls') ?? (hasMouse ? 'mouse' : 'buttons')) === 'mouse';
+  // On the sky itself, with a mouse or fingers, unless the player chose the buttons.
+  let withMouse = localStorage.getItem('controls') !== 'buttons';
   let released = false;
   let tugs = 0;
   let newsTimer;
