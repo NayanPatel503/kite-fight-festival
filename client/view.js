@@ -31,7 +31,7 @@ function makeSparks(scene) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   const points = new THREE.Points(geometry, new THREE.PointsMaterial({
-    map: roundGlow(), size: 9, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending,
+    map: roundGlow(), size: 9, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
   }));
   points.frustumCulled = false;
   scene.add(points);
@@ -64,7 +64,7 @@ function makeActor(scene, kite, isMe) {
   const string = makeString(colourOf(kite));
   const label = isMe ? text('You', '#ffe14d') : text(kite.name);
   const bar = (color) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false, fog: false, toneMapped: false, sizeAttenuation: false }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false, toneMapped: false, sizeAttenuation: false }));
     sprite.center.set(0, 0.5);
     return sprite;
   };
@@ -115,7 +115,6 @@ export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1200);
   camera.rotation.order = 'YXZ';
@@ -129,8 +128,7 @@ export function createView(canvas) {
   let time = 0;
   let shake = 0;
   const sharpest = DETAIL.findIndex((d) => d <= devicePixelRatio);
-  // The last level keeps the lowest sharpness and also drops the shadows.
-  const detail = createDetail(sharpest < 0 ? DETAIL.length - 1 : sharpest, DETAIL.length);
+  const detail = createDetail(sharpest < 0 ? DETAIL.length - 1 : sharpest, DETAIL.length - 1);
 
   // Get one of everything ready now, so nothing stops the picture when a player arrives.
   const spare = makeActor(scene, nobody, true);
@@ -143,8 +141,7 @@ export function createView(canvas) {
 
   function resize() {
     const [w, h] = [canvas.clientWidth, canvas.clientHeight];
-    const sharp = DETAIL[Math.min(detail.level(), DETAIL.length - 1)];
-    place.sun.castShadow = detail.level() < DETAIL.length;
+    const sharp = DETAIL[detail.level()];
     if (renderer.getPixelRatio() === sharp && canvas.width === Math.floor(w * sharp) && canvas.height === Math.floor(h * sharp)) return;
     renderer.setPixelRatio(sharp);
     renderer.setSize(w, h, false);
@@ -180,9 +177,9 @@ export function createView(canvas) {
     hands.group.position.copy(at);
     // A pull draws the hands back sharply.
     const strain = Math.max(0, -mine.reel) / 140;
-    hands.group.position.y -= strain * 0.05;
-    hands.group.rotation.set(strain * 0.35, camera.rotation.y, 0, 'YXZ');
-    hands.update(dt, mine.down ? 0 : mine.reel, time);
+    hands.group.position.y -= strain * 0.03;
+    hands.group.rotation.set(0, camera.rotation.y, 0);
+    hands.update(dt, mine.down ? 0 : mine.reel);
     return at;
   }
 
@@ -193,7 +190,7 @@ export function createView(canvas) {
     at.y -= gone * gone * 1.6;
     at.z -= gone * 4;
     const { paper, string, label, back, fill } = actor;
-    const size = 0.9 + at.distanceTo(camera.position) * 0.034;
+    const size = 0.8 + at.distanceTo(camera.position) * 0.028;
     paper.group.position.copy(at);
     paper.group.scale.setScalar(size);
     paper.group.lookAt(camera.position);

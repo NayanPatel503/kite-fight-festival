@@ -37,7 +37,7 @@ function startPage() {
     el('play').disabled = true;
     return;
   }
-  const buttons = { pull: el('pull'), release: el('release'), tug: el('tug'), shout: el('shout') };
+  const buttons = { pull: el('pull'), release: el('release'), tug: el('tug'), shout: el('shout'), sky: el('sky') };
   const sound = createSound();
 
   let room = null;

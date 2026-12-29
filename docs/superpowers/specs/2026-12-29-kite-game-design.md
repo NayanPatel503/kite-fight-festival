@@ -43,9 +43,9 @@ Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired b
                        🧵✋                  your hands and reel
      [ PULL ][ RELEASE ]                [ TUG ]
 
-- **View:** you look out over the city from above, with your hands and a spinning charkhi in front. The view turns to follow your kite. Every screen shows the same width, 90 degrees **(my call)**.
-- **Place:** a real photo of old Jodhpur by Daniel Villafruela (CC BY-SA 3.0, credited on the start screen). The owner chose a photo setting on 2026-12-29. An own rooftop photo can replace it later.
-- **Rivals:** each stands on their own rooftop in front of you.
+- **View:** you stand on a rooftop inside a 360 photo, with one big hand on the string and a second that reaches over when you pull. The view turns to follow your kite. Every screen shows the same width, 90 degrees **(my call)**.
+- **Place (changed 2026-12-29):** the owner will supply a 360 photo of a real rooftop at sunset. Until then a free rooftop photo from Poly Haven (CC0) stands in.
+- **Rivals:** each stands on the roof in front of you.
 - **Kites:** the player picks one of 12 designs of our own before joining. They differ only in looks.
 - **Cuts:** sparks, a small camera shake, and the loser's kite tumbling away.
 - **Flying stays flat underneath:** all kites fly in one invisible sheet of sky that leans away from the rooftops. Strings therefore look crossed exactly when the rules say they are, for every player.
@@ -82,7 +82,7 @@ All numbers here are starting values to tune by playing **(my call)**.
 - **Pull** (hold): the nose holds still, and the kite flies where it points while the string shortens.
 - **Release** (hold): the string lengthens, and the wind carries the kite.
 - Left alone, the kite settles downwind in the sky.
-- Keyboard: W or up to pull, S or down to release, Space to tug. Q to shout.
+- Mouse: scroll down to pull, scroll up to release, click to tug. Keyboard: A to pull, S to tug, D to release, with the arrows, W and Space as well. Q to shout.
 - A player with good timing can cross the sky in about 3 seconds with the wind and 7 against it.
 
 **Wind:** one direction and strength for the whole sky. It changes smoothly every 20 to 40 seconds, and an arrow shows it.

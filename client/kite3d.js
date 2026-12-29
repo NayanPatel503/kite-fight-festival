@@ -49,7 +49,10 @@ FIN.computeVertexNormals();
 const BODY = new THREE.CapsuleGeometry(0.27, 0.55, 4, 10);
 const HEAD = new THREE.SphereGeometry(0.19, 14, 10);
 const LIMB = new THREE.CapsuleGeometry(0.075, 0.5, 3, 8);
-const SKIN = new THREE.MeshLambertMaterial({ color: '#c98d62', emissive: '#5a3420', emissiveIntensity: 0.35 });
+const SKIN = new THREE.MeshLambertMaterial({ color: '#c98a5e', emissive: '#5a3420', emissiveIntensity: 0.3 });
+const SHADE = new THREE.MeshBasicMaterial({ color: '#1b1c2a', transparent: true, opacity: 0.35, depthWrite: false });
+const SPOT = new THREE.CircleGeometry(0.62, 20).rotateX(-Math.PI / 2);
+const SHORTS = new THREE.MeshLambertMaterial({ color: '#2b3350' });
 const HAIR = new THREE.MeshLambertMaterial({ color: '#1c1418' });
 
 function flutter(material, bend) {
@@ -85,14 +88,14 @@ export function text(words, colour = '#fff5e6', box) {
   c.fillText(words, 12, 47);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, fog: false, toneMapped: false, sizeAttenuation: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, toneMapped: false, sizeAttenuation: false }));
   sprite.scale.set((canvas.width / 64) * 0.062, 0.062, 1);
   return sprite;
 }
 
 const TIP = new THREE.BufferGeometry();
 TIP.setAttribute('position', new THREE.Float32BufferAttribute([0, 1.62, 0.02, -0.24, 1.14, 0.02, 0.24, 1.14, 0.02], 3));
-const YELLOW = new THREE.MeshBasicMaterial({ color: '#ffe14d', side: THREE.DoubleSide, fog: false, toneMapped: false });
+const YELLOW = new THREE.MeshBasicMaterial({ color: '#ffe14d', side: THREE.DoubleSide, toneMapped: false });
 
 export function makeKite(kite, isMe) {
   const group = new THREE.Group();
@@ -139,7 +142,7 @@ export function makeString(colour) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(index);
-  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.6), side: THREE.DoubleSide, fog: false, toneMapped: false });
+  const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.6), side: THREE.DoubleSide, toneMapped: false });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   return {
@@ -168,85 +171,77 @@ export function makePerson(colour) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.rotation.set(rx, 0, rz);
-    mesh.castShadow = true;
     group.add(mesh);
     return mesh;
   };
-  add(LIMB, HAIR, -0.13, 0.33, 0);
-  add(LIMB, HAIR, 0.13, 0.33, 0);
-  add(BODY, shirt, 0, 1.02, 0);
-  add(HEAD, SKIN, 0, 1.68, 0);
-  add(HEAD, HAIR, 0, 1.74, 0.05).scale.set(1.06, 0.9, 1);
-  add(LIMB, SKIN, -0.2, 1.3, -0.26, -1.2, -0.35);
-  add(LIMB, SKIN, 0.2, 1.3, -0.26, -1.2, 0.35);
+  add(SPOT, SHADE, 0.2, 0.01, 0.1);
+  for (const side of [-1, 1]) {
+    add(LIMB, SKIN, side * 0.11, 0.36, 0).scale.set(0.9, 1, 0.9);
+    add(LIMB, SHORTS, side * 0.115, 0.68, 0).scale.set(1.5, 0.5, 1.5);
+    add(LIMB, HAIR, side * 0.11, 0.05, -0.05, Math.PI / 2).scale.set(1, 0.35, 0.7);
+    add(LIMB, shirt, side * 0.25, 1.3, -0.06, -0.7, side * 0.3).scale.set(1.15, 0.5, 1.15);
+  }
+  add(BODY, shirt, 0, 1.12, 0).scale.set(0.82, 0.68, 0.55);
+  add(LIMB, SKIN, 0, 1.5, 0).scale.set(0.9, 0.3, 0.9);
+  add(HEAD, SKIN, 0, 1.7, 0).scale.set(0.8, 0.95, 0.85);
+  add(HEAD, HAIR, 0, 1.75, 0.035).scale.set(0.86, 0.9, 0.86);
+  // Both hands are up in front, on the string.
+  add(LIMB, SKIN, -0.17, 1.3, -0.3, -1.35, -0.35).scale.set(0.75, 0.75, 0.75);
+  add(LIMB, SKIN, 0.17, 1.38, -0.28, -1.1, 0.35).scale.set(0.75, 0.75, 0.75);
   return { group, dispose: () => shirt.dispose() };
 }
 
-// The player's own hands with a charkhi, the reel used in Indian kite flying.
+// A right fist holding the string upright, with the arm reaching in from the side.
+function makeFist() {
+  const fist = new THREE.Group();
+  const add = (geometry, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, SKIN);
+    mesh.position.set(x, y, z);
+    fist.add(mesh);
+    return mesh;
+  };
+  // Four fingers curl round the string, thickest in the middle.
+  for (const [i, thick] of [0.0215, 0.023, 0.022, 0.019].entries()) {
+    const [around, y] = [0.034 - i * 0.002, 0.052 - i * 0.037];
+    const arc = 4.1;
+    add(new THREE.TorusGeometry(around, thick, 12, 22, arc), 0, y, 0).rotation.set(Math.PI / 2, 0, -0.9);
+    const tip = new THREE.SphereGeometry(thick, 12, 10);
+    add(tip, Math.cos(arc - 0.9) * around, y, Math.sin(arc - 0.9) * around);
+  }
+  add(new THREE.SphereGeometry(0.062, 20, 16), 0.052, -0.002, 0.012).scale.set(0.82, 1.32, 0.8);
+  const thumb = add(new THREE.CapsuleGeometry(0.0225, 0.062, 6, 12), 0.012, 0.074, 0.03);
+  thumb.rotation.set(0.35, 0, 1.25);
+  add(new THREE.SphereGeometry(0.034, 14, 12), 0.05, 0.05, 0.03);
+  // The wrist widens into the forearm, towards the player's side.
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.078, 0.95, 20), SKIN);
+  arm.geometry.translate(0, -0.475, 0);
+  arm.position.set(0.062, -0.006, 0.02);
+  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0.88, -0.36, 0.3).normalize());
+  fist.add(arm);
+  return fist;
+}
+
+// The player's own hands: one holds the string, the other reaches over it to pull.
 export function makeHands(colour) {
   const group = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: '#8a5228', roughness: 0.6 });
-  const thread = new THREE.MeshStandardMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.25), roughness: 0.8 });
-  const sleeve = new THREE.MeshLambertMaterial({ color: '#f3ead8' });
-  const reel = new THREE.Group();
-  const roll = (radius, length, material, x) => {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 24), material);
-    mesh.rotation.z = Math.PI / 2;
-    mesh.position.x = x;
-    reel.add(mesh);
-  };
-  roll(0.085, 0.24, thread, 0);
-  roll(0.13, 0.018, wood, -0.13);
-  roll(0.13, 0.018, wood, 0.13);
-  roll(0.018, 0.62, wood, 0);
-  for (const x of [-0.141, 0.141]) {
-    for (let i = 0; i < 6; i++) {
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), thread);
-      dot.position.set(x, Math.cos((i * Math.PI) / 3) * 0.095, Math.sin((i * Math.PI) / 3) * 0.095);
-      reel.add(dot);
-    }
-  }
-  reel.position.y = -0.1;
-  group.add(reel);
-  const finger = new THREE.CapsuleGeometry(0.0155, 0.05, 4, 8);
-  for (const side of [-1, 1]) {
-    const hand = new THREE.Group();
-    const palm = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.05, 6, 12), SKIN);
-    palm.rotation.z = Math.PI / 2;
-    palm.scale.set(1, 1, 0.75);
-    palm.position.set(0, -0.012, 0.042);
-    hand.add(palm);
-    // Four fingers curl over the handle, and the thumb rests along it.
-    for (let i = 0; i < 4; i++) {
-      const upper = new THREE.Mesh(finger, SKIN);
-      upper.position.set((i - 1.5) * 0.03, 0.026, 0.016);
-      upper.rotation.x = -1.15;
-      const lower = new THREE.Mesh(finger, SKIN);
-      lower.position.set((i - 1.5) * 0.03, 0.008, -0.026);
-      lower.rotation.x = 0.35;
-      hand.add(upper, lower);
-    }
-    const thumb = new THREE.Mesh(finger, SKIN);
-    thumb.scale.setScalar(1.15);
-    thumb.position.set(-side * 0.062, 0.012, 0.045);
-    thumb.rotation.z = side * 1.1;
-    hand.add(thumb);
-    hand.position.set(side * 0.222, -0.1, 0);
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, 0.26, 4, 12), SKIN);
-    arm.position.set(side * 0.262, -0.2, 0.17);
-    arm.rotation.set(0.95, 0, side * 0.3);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.36, 14), sleeve);
-    cuff.position.set(side * 0.33, -0.36, 0.39);
-    cuff.rotation.copy(arm.rotation);
-    group.add(hand, arm, cuff);
-  }
-  group.scale.setScalar(0.8);
+  const right = makeFist();
+  const left = makeFist();
+  left.scale.x = -1;
+  const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 1.2, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).lerp(new THREE.Color('#ffffff'), 0.6), toneMapped: false }));
+  string.position.y = -0.6;
+  group.add(string, right, left);
+  let reach = 0; // 0 one hand, 1 both hands working
+  let turn = 0;
   return {
     group,
-    update(dt, speed, time) {
-      reel.rotation.x += speed * dt * 0.16;
+    update(dt, speed) {
       const effort = Math.min(1, Math.abs(speed) / 140);
-      reel.position.y = -0.1 + Math.sin(time * 16) * 0.008 * effort;
+      reach += ((speed < -8 ? 1 : 0) - reach) * Math.min(1, dt * 10);
+      turn += dt * (4 + effort * 9) * effort;
+      // Pulling: hand over hand. Letting out: the string slips through one hand.
+      right.position.y = speed < 0 ? Math.sin(turn) * 0.035 * reach : Math.sin(turn * 3) * 0.004 * effort;
+      left.position.set(-0.55 * (1 - reach), 0.14 - Math.sin(turn) * 0.05, -0.02);
+      left.visible = reach > 0.03;
     },
   };
 }

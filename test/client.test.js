@@ -5,7 +5,7 @@ import { cutText, frameTime, topScores } from '../client/main.js';
 
 function setup() {
   const target = new EventTarget();
-  const buttons = Object.fromEntries(['pull', 'release', 'tug', 'shout'].map((k) => [k, new EventTarget()]));
+  const buttons = Object.fromEntries(['pull', 'release', 'tug', 'shout', 'sky'].map((k) => [k, new EventTarget()]));
   const seen = [];
   let tugs = 0;
   let shouts = 0;
@@ -15,8 +15,8 @@ function setup() {
 }
 const none = { pull: false, release: false };
 
-test('W or up pulls, S or down releases', () => {
-  for (const [code, action] of Object.entries({ KeyW: 'pull', ArrowUp: 'pull', KeyS: 'release', ArrowDown: 'release' })) {
+test('A, W or up pulls; D or down releases', () => {
+  for (const [code, action] of Object.entries({ KeyA: 'pull', KeyW: 'pull', ArrowUp: 'pull', KeyD: 'release', ArrowDown: 'release' })) {
     const { target, fire, last } = setup();
     fire(target, 'keydown', { code });
     assert.deepEqual(last(), { ...none, [action]: true });
@@ -34,6 +34,23 @@ test('each press of space or the button is one tug, however long it is held', ()
   fire(buttons.tug, 'pointerup', { pointerId: 1 });
   assert.equal(tugs(), 2);
   assert.equal(seen.length, 0);
+});
+
+test('S or a tap on the sky tugs', () => {
+  const { target, buttons, fire, tugs } = setup();
+  fire(target, 'keydown', { code: 'KeyS' });
+  fire(buttons.sky, 'pointerdown', { pointerId: 1 });
+  assert.equal(tugs(), 2);
+});
+
+test('scrolling down pulls and up releases, until the wheel stops', async () => {
+  const { buttons, fire, last } = setup();
+  fire(buttons.sky, 'wheel', { deltaY: 100 });
+  assert.deepEqual(last(), { ...none, pull: true });
+  fire(buttons.sky, 'wheel', { deltaY: -100 });
+  assert.deepEqual(last(), { ...none, release: true });
+  await new Promise((resolve) => { setTimeout(resolve, 300); });
+  assert.deepEqual(last(), none);
 });
 
 test('Q or the button shouts once per press', () => {

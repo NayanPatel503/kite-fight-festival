@@ -49,7 +49,7 @@ export function handPoint(cam, kite, tall) {
   const start = onScreen(cam, toWorld(roofX(kite), 0));
   const end = onScreen(cam, toWorld(tip.x, tip.y));
   const [dx, dy] = [start.x - end.x, start.y - end.y];
-  const down = dy < -1e-6 ? (-0.62 * tall - end.y) / dy : Infinity;
+  const down = dy < -1e-6 ? (-0.42 * tall - end.y) / dy : Infinity;
   const sideways = Math.abs(dx) > 1e-6 ? (Math.sign(dx) * 0.6 - end.x) / dx : Infinity;
   const t = Math.min(down, sideways);
   const [x, y] = [end.x + dx * t, end.y + dy * t];

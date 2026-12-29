@@ -1,6 +1,9 @@
-const KEYS = { KeyW: 'pull', ArrowUp: 'pull', KeyS: 'release', ArrowDown: 'release', Space: 'tug', KeyQ: 'shout' };
+const KEYS = {
+  KeyA: 'pull', KeyW: 'pull', ArrowUp: 'pull', KeyD: 'release', ArrowDown: 'release', KeyS: 'tug', Space: 'tug', KeyQ: 'shout',
+};
+const WHEEL_MS = 220; // a turning wheel counts as held for this long after each click of it
 
-export function watchInput(target, { tug, shout, ...buttons }, onChange, taps) {
+export function watchInput(target, { tug, shout, sky, ...buttons }, onChange, taps) {
   const held = new Map(); // what is pressing -> action, so a key and a finger can overlap
   let last = '';
 
@@ -33,13 +36,26 @@ export function watchInput(target, { tug, shout, ...buttons }, onChange, taps) {
     update();
   });
 
-  for (const [button, tap] of [[tug, taps.tug], [shout, taps.shout]]) {
+  for (const [button, tap] of [[tug, taps.tug], [sky, taps.tug], [shout, taps.shout]]) {
     button.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       tap();
     });
     button.addEventListener('contextmenu', (e) => e.preventDefault());
   }
+
+  let wheelStop;
+  sky.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (!e.deltaY) return;
+    held.set('wheel', e.deltaY > 0 ? 'pull' : 'release');
+    update();
+    clearTimeout(wheelStop);
+    wheelStop = setTimeout(() => {
+      held.delete('wheel');
+      update();
+    }, WHEEL_MS);
+  }, { passive: false });
 
   for (const [action, button] of Object.entries(buttons)) {
     button.addEventListener('pointerdown', (e) => {
