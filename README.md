@@ -20,7 +20,7 @@ Open http://localhost:2567 in two windows, or on two devices.
 | Release | Hold right, or scroll up | D or ↓ | Release |
 | Shout, once every 3 seconds | Press the wheel | Q | The shout button; ▴ to choose another |
 
-The ⚙ button at the top right chooses between playing with the mouse and with buttons on the screen. The keys work either way. Phones always use the buttons.
+The ⚙ button at the top right chooses between playing with the mouse and with buttons on the screen. The keys work either way. Phones start with touching the sky, and can change to buttons there too.
 
 The kite's nose keeps turning. Tug when it points where you want to go. Cross a rival's string, then pull, tug or release to cut it. A still string takes the most damage.
 
