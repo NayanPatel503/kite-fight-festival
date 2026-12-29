@@ -24,6 +24,38 @@ The ⚙ button at the top right chooses between playing with the mouse and with 
 
 The kite's nose keeps turning. Tug when it points where you want to go. Cross a rival's string, then pull, tug or release to cut it. A still string takes the most damage.
 
+## Play with friends outside your Wi-Fi
+
+This uses Cloudflare Tunnel. It is free and needs no account. The game still runs on this computer, so keep the computer awake.
+
+**Start**
+
+1. Open a terminal and start the game. Skip this if it is already running.
+
+       cd ~/kite-multiplayer-game
+       npm start
+
+2. Open a second terminal and start the link:
+
+       cloudflared tunnel --url http://localhost:2567
+
+3. Look for an address like `https://some-words-here.trycloudflare.com` in that terminal. Open it yourself first. A new address can take up to about 15 minutes to work.
+4. When it opens, send it to your friends.
+
+Keep both terminals open while you play.
+
+**Stop**
+
+- Close the link: press `Ctrl+C` in the second terminal. The address stops working for everyone.
+- Close the game too: press `Ctrl+C` in the first terminal.
+- If the terminal is already closed, `pkill cloudflared` closes the link.
+
+Good to know:
+
+- Every start gives a new address. The old one never comes back.
+- Anyone who has the address can play, so stop the link when you are done.
+- If `cloudflared` is missing, get it from https://github.com/cloudflare/cloudflared/releases.
+
 ## Test
 
     npm test
