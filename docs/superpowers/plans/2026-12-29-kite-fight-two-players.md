@@ -23,7 +23,7 @@
 - Works on current Chrome, Safari, Firefox and Edge, on phones and laptops. Phones are played in landscape.
 - Zero running cost. No paid service is used without the owner's decision.
 - Browsers send only button presses.
-- Every screen shows the same width of sky: 20 rooftops.
+- Every screen shows the same width of view: 90 degrees.
 - No protection beyond the four in spec section 7 is added without asking the owner.
 - Commit messages carry no co-author line.
 
@@ -266,6 +266,23 @@ test('a long pause does not fast-forward', () => {
 - [ ] **Step 7: Run `npm test`.** Expected: all pass.
 - [ ] **Step 8: Check it in a browser.** Run `npm start` and open `http://localhost:2567` in two windows. Confirm that both kites appear in both windows, all controls work by keyboard and by button, a cut shows the same result in both, the score rises, and the console has no errors.
 - [ ] **Step 9: Commit** `git add -A && git commit -m "add playable two-player game"`
+
+---
+
+### Task 4B: First-person 3D view
+
+Added 2026-12-29 after the owner asked for 3D like Pipa Combate 4. Replaces `client/draw.js`; the rules, controls and server messages do not change.
+
+**Files:** Create `client/space.js` (where things are in 3D), `client/view.js` (camera, effects, frame), `client/city.js` (sky and city), `client/kite3d.js` (kites, strings, people, hands), `test/space.test.js`. Modify `client/main.js`, `client/index.html`, `server/index.js`, `test/sky.test.js`. Delete `client/draw.js`.
+
+**Interfaces:**
+- `space.js`: `toWorld(x, y) -> { x, y, z }`, a straight-line mapping onto a leaning sheet; `crossingPoint(kiteA, kiteB) -> { x, y }` in sky units; `cameraPose(roofX, kitePos) -> { x, y, z, yaw, pitch }`; `H_FOV = 90` degrees
+- `view.js`: `createView(canvas) -> { draw({ kites, me, wind, dt }), cut(kiteId) }`
+
+- [ ] **Step 1:** Install `three`, serve its build folder at `/three/`, and add an import map to the page.
+- [ ] **Step 2:** Write failing tests: a crossing point lies on both strings in 3D; for every string angle and length, the player's kite and hands stay in view on an 844 x 330 phone.
+- [ ] **Step 3:** Implement `space.js`, then the city, kites and view.
+- [ ] **Step 4:** `npm test`; expected: all pass. Play it in two browsers and check phone and laptop screenshots, a cut, a rival leaving and an empty console.
 
 ---
 

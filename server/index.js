@@ -1,9 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import express from 'express';
 import { defineRoom, defineServer } from 'colyseus';
 import { Sky } from './sky.js';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
+// Sent compressed, which makes the first load on a phone about four times smaller.
+const LIBRARIES = {
+  '/colyseus.js': '@colyseus/sdk/dist/colyseus.js',
+  '/three/three.module.js': 'three/build/three.module.js',
+  '/three/three.core.js': 'three/build/three.core.js',
+};
+
 const port = Number(process.env.PORT || 2567);
 
 export const server = defineServer({
@@ -11,9 +20,12 @@ export const server = defineServer({
   express: (app) => {
     app.use(express.static(path('../client')));
     app.use('/shared', express.static(path('../shared')));
-    app.get('/colyseus.js', (req, res) => {
-      res.sendFile(path('../node_modules/@colyseus/sdk/dist/colyseus.js'));
-    });
+    for (const [url, file] of Object.entries(LIBRARIES)) {
+      const zipped = gzipSync(readFileSync(path(`../node_modules/${file}`)));
+      app.get(url, (req, res) => {
+        res.type('text/javascript').set({ 'Content-Encoding': 'gzip', 'Cache-Control': 'max-age=86400' }).send(zipped);
+      });
+    }
   },
 });
 

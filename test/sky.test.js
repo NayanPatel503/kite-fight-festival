@@ -77,10 +77,11 @@ test('when a player leaves, their kite goes, scores stay, and the place opens', 
   assert.notEqual(sky.kites[0].roof, sky.kites[1].roof);
 });
 
-test('the browser files are served', LIMIT, async () => {
-  for (const path of ['/shared/flight.js', '/colyseus.js']) {
-    const res = await fetch(`http://localhost:25670${path}`, { headers: { connection: 'close' } });
+test('the big library files are served compressed', LIMIT, async () => {
+  for (const path of ['/colyseus.js', '/three/three.module.js', '/three/three.core.js']) {
+    const res = await fetch(`http://localhost:25670${path}`, { headers: { connection: 'close', 'accept-encoding': 'gzip' } });
     assert.equal(res.status, 200, path);
     assert.match(res.headers.get('content-type'), /javascript/, path);
+    assert.equal(res.headers.get('content-encoding'), 'gzip', path);
   }
 });

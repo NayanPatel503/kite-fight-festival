@@ -1,5 +1,5 @@
 import { stepKite } from '../shared/flight.js';
-import { draw } from './draw.js';
+import { createView } from './view.js';
 import { watchInput } from './input.js';
 
 const SNAPSHOT_MS = 1000 / 15;
@@ -24,8 +24,16 @@ function between(before, now, t) {
 
 function startPage() {
   const el = (id) => document.getElementById(id);
-  const canvas = el('sky');
-  const ctx = canvas.getContext('2d');
+  let view;
+  try {
+    view = createView(el('sky'));
+  } catch (error) {
+    console.error(error);
+    el('problem').hidden = false;
+    el('problem').textContent = 'This browser cannot show 3D graphics.';
+    el('play').disabled = true;
+    return;
+  }
   const buttons = { left: el('left'), right: el('right'), pull: el('pull'), release: el('release') };
 
   let room = null;
@@ -73,6 +81,7 @@ function startPage() {
   }
 
   function onCut({ by, cut }) {
+    view.cut(cut);
     const name = (id) => sky.kites.find((kite) => kite.id === id)?.name ?? 'Your rival';
     tell(by === room.sessionId ? `You cut ${name(cut)}!` : `${name(by)} cut you!`);
   }
@@ -111,12 +120,10 @@ function startPage() {
   function frame(now) {
     const dt = frameTime(Math.max(0, now - lastFrame) / 1000);
     lastFrame = now;
-    const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.round(n * Math.min(2, devicePixelRatio)));
-    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     if (mine && !mine.down) stepKite(mine, sky.wind, dt);
     const t = Math.min(1, Math.max(0, now - skyAt) / SNAPSHOT_MS);
     const kites = sky.kites.map((kite) => (kite.id === mine?.id ? mine : between(before.get(kite.id), kite, t)));
-    draw(ctx, { kites, me: mine?.id, wind: sky.wind });
+    view.draw({ kites, me: mine?.id, wind: sky.wind, dt });
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

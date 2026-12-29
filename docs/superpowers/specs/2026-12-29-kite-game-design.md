@@ -16,7 +16,7 @@ The moment the game exists for: you cut someone's kite, and everyone nearby sees
 - Shout button for everyone. Live voice in private skies only.
 - Four protections: mute, remove, bad-word filter for names, shout limit.
 
-**Not in the first version:** accounts, saved history, computer-controlled kites, a shop, 3D, app store releases, live voice in public skies, player reporting.
+**Not in the first version:** accounts, saved history, computer-controlled kites, a shop, app store releases, live voice in public skies, player reporting.
 
 **It has failed if** flying feels laggy, cuts feel random or unfair, or joining takes several steps.
 
@@ -33,16 +33,24 @@ Opening a link shows the name box and one **Join** button. The name is remembere
 
 ### In the sky
 
-     ✂ 7   Rank 12/86     🏆 Asha 15     [map ▫]  [⚙]
-     --------------------------------------------------
-          ◆ Ravi: "KAAT GAYI!"
-            \              ◆ Meena
-             \      ✕     /             ◆
-              \    /  \  /             /
-     __🏠______\__/____\/______🏠_____/__🏠__  → sky continues
-     [ ◀ ] [ ▶ ]    [ PULL ] [ RELEASE ]    [ SHOUT ]
+Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired by the feel of Pipa Combate 4, with our own art and name.
 
-The view follows your own kite and shows the same width of sky, about 20 rooftops, on every device, so a bigger screen gives no advantage **(my call)**. "Nearby" means inside that view, for seeing kites and for hearing shouts. The small map shows where the kites are across the whole sky. The ⚙ panel holds the player list, copy-link button, sound switch and, in private skies, the microphone switch.
+            ◆ Ravi                      ◆ You
+              \                        /
+                \       ✨          /      ← strings cross
+      ▟▙  ▟███▙   \   ▟▙       /  ▟██▙     3D city, sunset
+     ▟███████████▙   \     /   ▟████████▙
+                       🧵✋                  your hands and reel
+     [ ◀ ][ ▶ ]                [ PULL ][ RELEASE ]
+
+- **View:** you look up from your own rooftop, with your hands and a spinning reel in front. The view turns to follow your kite. Every screen shows the same width, 90 degrees, so a bigger screen gives no advantage **(my call)**.
+- **Place:** a crowded Indian old city on a kite festival evening. Everything is made in code; no photos or bought models.
+- **Kites:** shiny paper that bends and flutters, on a string that curves naturally and pulls straight when crossed.
+- **Cuts:** sparks, a small camera shake, and the loser's kite tumbling away.
+- **Flying stays flat underneath:** all kites fly in one invisible sheet of sky that leans away from the rooftops. Strings therefore look crossed exactly when the rules say they are, for every player.
+- Detail drops by itself on slower phones.
+
+A small map shows where the kites are across the whole sky. The ⚙ panel holds the player list, copy-link button, sound switch and, in private skies, the microphone switch. "Nearby" means within 10 rooftops, for seeing kites and for hearing shouts.
 
 ## 4. Joining
 
@@ -63,7 +71,7 @@ The view follows your own kite and shows the same width of sky, about 20 rooftop
 
 All numbers here are starting values to tune by playing **(my call)**.
 
-**The sky:** a flat side view with 100 rooftops in a row. Each player gets one rooftop. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. New players get the free rooftop closest to the most crowded area, unless an invite link places them near a friend.
+**The sky:** 100 rooftops in a row. Each player gets one rooftop. A string reaches about 8 rooftops to either side, so you mostly fight your neighbours. The two ends of the sky are plain edges. New players get the free rooftop closest to the most crowded area, unless an invite link places them near a friend.
 
 **Flying:**
 - Left and right steer the kite.
@@ -114,14 +122,14 @@ The creator is recognised by a secret key saved in their browser, so they keep t
 |---|---|---|
 | 1 | Everything by hand | Full control, but we write joining, room filling and reconnecting ourselves |
 | **2** | **Browser game + Colyseus (chosen)** | Those parts are ready-made; we depend on one library |
-| 3 | Unity or Godot | Best for 3D and app stores, but a bigger download, so links open slowly |
+| 3 | Unity or Godot | Best for detailed 3D and app stores, but a bigger download, so links open slowly |
 
 Approach 2 was recommended and presented as the choice, because quick joining is central to the idea.
 
 ## 9. How it is built
 
 - **Language:** JavaScript for both the browser and the server (Node).
-- **Drawing:** the browser's built-in canvas.
+- **Drawing:** Three.js, a free 3D library that runs in the browser. It replaced the flat canvas drawing.
 - **Multiplayer:** Colyseus 0.18. One Colyseus room is one sky. `joinOrCreate` with `sortBy` handles Play now, `joinById` handles links, private rooms stay out of Play now, and `allowReconnection` handles dropped connections.
 - **Voice:** LiveKit, one voice room per private sky. The server issues the access key only to players in that sky.
 - **Storage:** none. No database.
