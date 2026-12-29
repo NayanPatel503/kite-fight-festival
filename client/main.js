@@ -86,6 +86,8 @@ function startPage() {
     try {
       const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name });
       room = joined;
+      room.reconnection.enabled = false; // the server does not hold places yet, so retries only delay the message
+      room.send('input', input); // a button may already be held
       room.onMessage('sky', onSky);
       room.onMessage('cut', onCut);
       room.onLeave(() => showStart('Connection lost'));
