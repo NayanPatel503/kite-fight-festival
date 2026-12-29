@@ -60,7 +60,7 @@ function flutter(material, bend) {
   return time;
 }
 
-export function text(words, colour = '#fff5e6') {
+export function text(words, colour = '#fff5e6', box) {
   const canvas = document.createElement('canvas');
   const c = canvas.getContext('2d');
   const font = '700 44px system-ui, sans-serif';
@@ -68,6 +68,12 @@ export function text(words, colour = '#fff5e6') {
   canvas.width = Math.ceil(c.measureText(words).width) + 24;
   canvas.height = 64;
   c.font = font;
+  if (box) {
+    c.fillStyle = box;
+    c.beginPath();
+    c.roundRect(0, 0, canvas.width, 64, 20);
+    c.fill();
+  }
   c.lineWidth = 9;
   c.lineJoin = 'round';
   c.strokeStyle = '#12202e';

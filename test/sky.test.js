@@ -14,6 +14,7 @@ async function join(name, design) {
   const watchers = new Set();
   room.onMessage('sky', (sky) => { for (const watch of [...watchers]) watch(sky); });
   room.onMessage('cut', () => {});
+  room.onMessage('shout', () => {});
   // Resolves with the first sky message that satisfies `wanted`.
   room.until = (wanted) => new Promise((resolve) => {
     const watch = (sky) => {
@@ -73,6 +74,23 @@ test('everyone sees the kite I picked, and a wrong pick falls back to the first'
   const [r1, r2, r3, r4] = [await join('A', 7), await join('B', 99), await join('C', 'x'), await join('D')];
   const sky = await r1.until((s) => s.kites.length === 4);
   assert.deepEqual([r1, r2, r3, r4].map((r) => r.mine(sky).design), [7, 0, 0, 0]);
+});
+
+test('everyone hears a shout, but only one every 3 seconds', LIMIT, async () => {
+  const [r1, r2] = [await join('Asha'), await join('Ravi')];
+  const heard = [];
+  r2.onMessage('shout', (shout) => heard.push(shout));
+  for (const bad of [99, -1, 'kapyo', null, 1.5]) r1.send('shout', bad);
+  r1.send('shout', 2);
+  r1.send('shout', 3);
+  let seen = 0;
+  await r2.until(() => ++seen > 4);
+  assert.deepEqual(heard, [{ id: r1.sessionId, shout: 2 }]);
+  await new Promise((resolve) => { setTimeout(resolve, 3000); });
+  r1.send('shout', 3);
+  seen = 0;
+  await r2.until(() => ++seen > 4);
+  assert.equal(heard.length, 2);
 });
 
 test('empty and malformed input means no buttons', LIMIT, async () => {

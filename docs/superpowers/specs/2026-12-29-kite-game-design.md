@@ -80,7 +80,7 @@ All numbers here are starting values to tune by playing **(my call)**.
 - **Pull** (hold): the nose holds still, and the kite flies where it points while the string shortens.
 - **Release** (hold): the string lengthens, and the wind carries the kite.
 - Left alone, the kite settles downwind in the sky.
-- Keyboard: W or up to pull, S or down to release, Space to tug. The shout key is chosen in step 5.
+- Keyboard: W or up to pull, S or down to release, Space to tug. Q to shout.
 - A player with good timing can cross the sky in about 3 seconds with the wind and 7 against it.
 
 **Wind:** one direction and strength for the whole sky. It changes smoothly every 20 to 40 seconds, and an arrow shows it.
@@ -102,7 +102,9 @@ Crossing strings spark, make a scraping sound and show a strength bar, so a cut 
 
 ## 6. Shouting and voice
 
-**Shout button (every sky):** tap for the last shout used, or hold to choose from about 8 ready-made shouts, such as "Kaat gayi!". Nearby players hear it and see a bubble over your kite. Shouting is always the player's choice; after a cut the button glows to invite one **(my call)**. Shouts are short recorded sounds. The final list and recordings come from the owner; placeholder sounds are used until then.
+**Shout button (every sky):** tap for the last shout used, or tap the arrow beside it to choose from 8 Gujarati shouts, such as "Kapyo chhe!". Nearby players hear it and see a bubble over your kite. Shouting is always the player's choice; after a cut the button glows to invite one **(my call)**. Shouts are short recorded sounds, made on 2026-12-29 with a free computer voice trained on real Gujarati speakers. The owner can replace any of them with a real recording.
+
+**Other sounds (added 2026-12-29):** when a kite is cut, a crowd calls "Kapyo chhe!"; the winner also hears a dhol and a paper horn, and the loser hears "Lapet lapet!". There is also wind, the reel, scraping strings, and far-off rooftop calls. A button turns all sound off. Built so far without mute-a-player or the "nearby" limit: with 10 players, everyone hears every shout, and far ones are quieter.
 
 **Live voice (private skies only):** off until you switch the microphone on, then hold a button to talk. You hear only the players near your kite, up to the 8 closest **(my call)**. If voice fails, the game carries on without it.
 
@@ -175,7 +177,7 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 | Game server | Oracle Cloud Always Free, home region Mumbai or Hyderabad | 2 Arm processors and 12 GB memory. Free machines can be out of stock, and Oracle may take back idle ones. The home region cannot be changed later (not checked). Sign-up normally asks for a bank card (not checked). |
 | Live voice | LiveKit Cloud free plan | 5,000 player-minutes a month, 100 people connected. When used up, voice is off until the next month and the game carries on. |
 | Web address | A free subdomain with a free https certificate | Not a custom name such as kitefight.com |
-| Shout sounds | Recorded by the owner | None |
+| Shout sounds | Made with Piper and its Gujarati voice, from Google's Gujarati speech recordings (CC BY-SA 4.0) | Must be credited |
 
 **If Oracle has no free machine:** for planned play sessions, run the server on the owner's own computer through a free Cloudflare quick tunnel. It works only while that computer is on, the link changes each time, and Cloudflare offers it for testing only. Render's free plan is the last resort: its nearest location is Singapore, and it sleeps after 15 minutes without players and takes about a minute to wake.
 

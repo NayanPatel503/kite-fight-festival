@@ -18,6 +18,7 @@ Open http://localhost:2567 in two windows, or on two devices.
 | Tug: dart where the nose points | Space | Tug |
 | Pull | W or ↑ | Pull |
 | Release | S or ↓ | Release |
+| Shout, once every 3 seconds | Q | The shout button; ▴ to choose another |
 
 The kite's nose keeps turning. Tug when it points where you want to go. Cross a rival's string, then pull, tug or release to cut it. A still string takes the most damage.
 
@@ -38,3 +39,5 @@ The design and build plan are in `docs/superpowers/`.
 ## Credits
 
 City photo: [Brahmani Puri, Jodhpur](https://commons.wikimedia.org/wiki/File:Jodhpur-Mehrangarh_Fort-29-Brahmani_Puri-20131011.jpg) by Daniel Villafruela, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), resized and split in two. The versions in `client/photos/` are under the same licence.
+
+Voices in `client/sounds/`: made with [Piper](https://github.com/OHF-Voice/piper1-gpl) and its `gu_IN-google-medium` voice, which was trained on [Google's Gujarati speech recordings](https://openslr.org/78/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). To use a real voice instead, replace the MP3 file and keep its name.

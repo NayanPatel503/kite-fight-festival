@@ -80,8 +80,23 @@ function makeActor(scene, kite, isMe) {
   }
   scene.add(paper.group, string.mesh, label, back, fill);
   return {
-    paper, string, label, back, fill, sag: 1, wentDown: null,
+    paper, string, label, back, fill, sag: 1, bubble: null, bubbleLeft: 0,
+    say(words) {
+      this.hush();
+      this.bubble = text(words, '#ffffff', 'rgba(18,32,46,0.88)');
+      this.bubble.renderOrder = 9;
+      this.bubbleLeft = 2.4;
+      scene.add(this.bubble);
+    },
+    hush() {
+      if (!this.bubble) return;
+      scene.remove(this.bubble);
+      this.bubble.material.map.dispose();
+      this.bubble.material.dispose();
+      this.bubble = null;
+    },
     dispose() {
+      this.hush();
       scene.remove(paper.group, string.mesh, label, back, fill);
       if (person) { scene.remove(person.group); person.dispose(); }
       paper.dispose();
@@ -189,6 +204,11 @@ export function createView(canvas) {
     else string.update(start ?? vec(toWorld(roofX(kite), 0)), at, actor.sag * kite.len * 0.003, camera);
 
     label.position.copy(at).y += size * 1.5;
+    if (actor.bubble) {
+      actor.bubbleLeft -= dt;
+      if (actor.bubbleLeft < 0) actor.hush();
+      else actor.bubble.position.copy(at).y += size * 1.5 + at.distanceTo(camera.position) * 0.075;
+    }
     const showBar = !kite.down && (kite.crossed || kite.str < 100);
     back.visible = fill.visible = showBar;
     if (!showBar) return;
@@ -199,6 +219,9 @@ export function createView(canvas) {
   }
 
   return {
+    say(id, words) {
+      actors.get(id)?.say(words);
+    },
     cut(id, minePlaysPart) {
       const actor = actors.get(id);
       if (!actor) return;

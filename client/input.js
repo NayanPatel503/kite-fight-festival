@@ -1,6 +1,6 @@
-const KEYS = { KeyW: 'pull', ArrowUp: 'pull', KeyS: 'release', ArrowDown: 'release', Space: 'tug' };
+const KEYS = { KeyW: 'pull', ArrowUp: 'pull', KeyS: 'release', ArrowDown: 'release', Space: 'tug', KeyQ: 'shout' };
 
-export function watchInput(target, { tug, ...buttons }, onChange, onTug) {
+export function watchInput(target, { tug, shout, ...buttons }, onChange, taps) {
   const held = new Map(); // what is pressing -> action, so a key and a finger can overlap
   let last = '';
 
@@ -16,8 +16,9 @@ export function watchInput(target, { tug, ...buttons }, onChange, onTug) {
   target.addEventListener('keydown', (e) => {
     if (!KEYS[e.code] || e.ctrlKey || e.metaKey || e.target.tagName === 'INPUT') return;
     e.preventDefault();
-    if (KEYS[e.code] === 'tug') {
-      if (!e.repeat) onTug();
+    const tap = taps[KEYS[e.code]];
+    if (tap) {
+      if (!e.repeat) tap();
       return;
     }
     held.set(e.code, KEYS[e.code]);
@@ -32,11 +33,13 @@ export function watchInput(target, { tug, ...buttons }, onChange, onTug) {
     update();
   });
 
-  tug.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    onTug();
-  });
-  tug.addEventListener('contextmenu', (e) => e.preventDefault());
+  for (const [button, tap] of [[tug, taps.tug], [shout, taps.shout]]) {
+    button.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      tap();
+    });
+    button.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
 
   for (const [action, button] of Object.entries(buttons)) {
     button.addEventListener('pointerdown', (e) => {

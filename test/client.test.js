@@ -5,12 +5,13 @@ import { cutText, frameTime, topScores } from '../client/main.js';
 
 function setup() {
   const target = new EventTarget();
-  const buttons = Object.fromEntries(['pull', 'release', 'tug'].map((k) => [k, new EventTarget()]));
+  const buttons = Object.fromEntries(['pull', 'release', 'tug', 'shout'].map((k) => [k, new EventTarget()]));
   const seen = [];
   let tugs = 0;
-  watchInput(target, buttons, (input) => seen.push(input), () => { tugs++; });
+  let shouts = 0;
+  watchInput(target, buttons, (input) => seen.push(input), { tug: () => { tugs++; }, shout: () => { shouts++; } });
   const fire = (on, type, props) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
-  return { target, buttons, seen, fire, last: () => seen.at(-1), tugs: () => tugs };
+  return { target, buttons, seen, fire, last: () => seen.at(-1), tugs: () => tugs, shouts: () => shouts };
 }
 const none = { pull: false, release: false };
 
@@ -35,6 +36,15 @@ test('each press of space or the button is one tug, however long it is held', ()
   assert.equal(seen.length, 0);
 });
 
+test('Q or the button shouts once per press', () => {
+  const { target, buttons, fire, shouts, tugs } = setup();
+  fire(target, 'keydown', { code: 'KeyQ' });
+  fire(target, 'keydown', { code: 'KeyQ', repeat: true });
+  fire(buttons.shout, 'pointerdown', { pointerId: 1 });
+  assert.equal(shouts(), 2);
+  assert.equal(tugs(), 0);
+});
+
 test('a player can tug while releasing', () => {
   const { buttons, fire, last, tugs } = setup();
   fire(buttons.release, 'pointerdown', { pointerId: 1 });
@@ -48,7 +58,7 @@ test('holding a key does not repeat onChange', () => {
   const { target, fire, seen } = setup();
   fire(target, 'keydown', { code: 'KeyW' });
   fire(target, 'keydown', { code: 'KeyW' });
-  fire(target, 'keydown', { code: 'KeyQ' });
+  fire(target, 'keydown', { code: 'KeyZ' });
   assert.equal(seen.length, 1);
 });
 

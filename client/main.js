@@ -2,6 +2,8 @@ import { stepKite, tug } from '../shared/flight.js';
 import { DESIGNS, thumbnail } from './designs.js';
 import { createView } from './view.js';
 import { watchInput } from './input.js';
+import { createSound } from './sound.js';
+import { SHOUTS, SHOUT_SECONDS } from '../shared/shouts.js';
 
 const SNAPSHOT_MS = 1000 / 15;
 const TUG_ECHO_MS = 500; // how long our own tug may be ahead of the server
@@ -49,7 +51,8 @@ function startPage() {
     el('play').disabled = true;
     return;
   }
-  const buttons = { pull: el('pull'), release: el('release'), tug: el('tug') };
+  const buttons = { pull: el('pull'), release: el('release'), tug: el('tug'), shout: el('shout') };
+  const sound = createSound();
 
   let room = null;
   let mine = null;
@@ -59,6 +62,8 @@ function startPage() {
   let skyAt = 0;
   let newsTimer;
   let tuggedAt = -Infinity;
+  let shoutedAt = -Infinity;
+  let favourite = SHOUTS[localStorage.getItem('shout')] ? Number(localStorage.getItem('shout')) : 0;
 
   const waitingText = () => (sky.kites.length < 2 ? 'Waiting for another player' : '');
   function tell(text) {
@@ -97,10 +102,64 @@ function startPage() {
   }
 
   function onCut({ by, cut }) {
+    sound.cut({ by, cut }, room.sessionId, sky.kites);
+    if (by === room.sessionId) {
+      el('shout').classList.add('glow');
+      setTimeout(() => el('shout').classList.remove('glow'), 4000);
+    }
     view.cut(cut, by === room.sessionId || cut === room.sessionId);
     const name = (id) => sky.kites.find((kite) => kite.id === id)?.name ?? 'Someone';
     tell(cutText({ by, cut }, room.sessionId, name));
   }
+
+  function onShout({ id, shout }) {
+    const from = sky.kites.find((kite) => kite.id === id);
+    if (!from) return;
+    view.say(id, SHOUTS[shout].text);
+    sound.shout(shout, from, room.sessionId, sky.kites);
+  }
+
+  function shoutOut() {
+    if (!room || performance.now() - shoutedAt < SHOUT_SECONDS * 1000) return;
+    shoutedAt = performance.now();
+    room.send('shout', favourite);
+    el('shout').disabled = true;
+    setTimeout(() => { el('shout').disabled = false; }, SHOUT_SECONDS * 1000);
+  }
+
+  function pickShout(i) {
+    favourite = i;
+    localStorage.setItem('shout', i);
+    el('shout').textContent = SHOUTS[i].text;
+  }
+
+  function showSound() {
+    el('sound').textContent = sound.isOn() ? '🔊' : '🔇';
+    el('sound').setAttribute('aria-pressed', sound.isOn());
+  }
+
+  pickShout(favourite);
+  showSound();
+  el('sound').addEventListener('click', () => {
+    sound.toggle();
+    showSound();
+    el('sound').blur();
+  });
+  el('more').addEventListener('click', () => {
+    el('shouts').hidden = !el('shouts').hidden;
+    el('more').setAttribute('aria-expanded', !el('shouts').hidden);
+    el('more').blur();
+  });
+  el('shouts').append(...SHOUTS.map((choice, i) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: `${choice.gujarati}  ${choice.text}` });
+    button.addEventListener('click', () => {
+      pickShout(i);
+      el('shouts').hidden = true;
+      el('more').setAttribute('aria-expanded', false);
+      shoutOut();
+    });
+    return button;
+  }));
 
   const savedDesign = Number(localStorage.getItem('design')) || 0;
   el('designs').append(...DESIGNS.map(({ name }, i) => {
@@ -119,6 +178,7 @@ function startPage() {
     localStorage.setItem('name', name);
     localStorage.setItem('design', design);
     el('play').disabled = true;
+    sound.start();
     try {
       const joined = await new Colyseus.Client(location.origin).joinOrCreate('sky', { name, design });
       room = joined;
@@ -126,6 +186,7 @@ function startPage() {
       room.send('input', input); // a button may already be held
       room.onMessage('sky', onSky);
       room.onMessage('cut', onCut);
+      room.onMessage('shout', onShout);
       room.onLeave(() => showStart('Connection lost'));
       el('start').hidden = true;
       el('game').hidden = false;
@@ -141,11 +202,15 @@ function startPage() {
     input = next;
     if (mine) mine.input = next;
     room?.send('input', next);
-  }, () => {
-    if (!mine || mine.down) return;
-    tuggedAt = performance.now();
-    tug(mine);
-    room?.send('tug');
+  }, {
+    tug() {
+      if (!mine || mine.down) return;
+      tuggedAt = performance.now();
+      tug(mine);
+      sound.tug();
+      room?.send('tug');
+    },
+    shout: shoutOut,
   });
 
   let lastFrame = performance.now();
@@ -153,6 +218,7 @@ function startPage() {
     const dt = frameTime(Math.max(0, now - lastFrame) / 1000);
     lastFrame = now;
     if (mine && !mine.down) stepKite(mine, sky.wind, dt);
+    sound.frame(mine, dt);
     const t = Math.min(1, Math.max(0, now - skyAt) / SNAPSHOT_MS);
     const kites = sky.kites.map((kite) => (kite.id === mine?.id ? mine : between(before.get(kite.id), kite, t)));
     view.draw({ kites, me: mine?.id, wind: sky.wind, dt });
