@@ -1,0 +1,86 @@
+import { after, afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Client } from '@colyseus/sdk';
+
+process.env.PORT = '25670';
+const { server } = await import('../server/index.js');
+
+const LIMIT = { timeout: 5000 };
+const rooms = new Set();
+
+async function join(name) {
+  const room = await new Client('ws://localhost:25670').joinOrCreate('sky', { name });
+  rooms.add(room);
+  const watchers = new Set();
+  room.onMessage('sky', (sky) => { for (const watch of [...watchers]) watch(sky); });
+  room.onMessage('cut', () => {});
+  // Resolves with the first sky message that satisfies `wanted`.
+  room.until = (wanted) => new Promise((resolve) => {
+    const watch = (sky) => {
+      if (!wanted(sky)) return;
+      watchers.delete(watch);
+      resolve(sky);
+    };
+    watchers.add(watch);
+  });
+  room.mine = (sky) => sky.kites.find((k) => k.id === room.sessionId);
+  return room;
+}
+
+const leave = async (room) => {
+  rooms.delete(room);
+  await room.leave();
+};
+
+afterEach(() => Promise.all([...rooms].map(leave)));
+after(() => server.gracefullyShutdown(false));
+
+test('two players share a sky and a third gets a new one', LIMIT, async () => {
+  const [r1, r2, r3] = [await join('Asha'), await join('Ravi'), await join('Meena')];
+  assert.equal(r2.roomId, r1.roomId);
+  assert.notEqual(r3.roomId, r1.roomId);
+});
+
+test('both players see both names', LIMIT, async () => {
+  const both = (sky) => sky.kites.length === 2;
+  const [r1, r2] = [await join('Asha'), await join('Ravi')];
+  for (const sky of await Promise.all([r1.until(both), r2.until(both)])) {
+    assert.deepEqual(sky.kites.map((k) => k.name).sort(), ['Asha', 'Ravi']);
+    assert.equal(sky.wind, 1);
+    assert.equal('input' in sky.kites[0], false);
+  }
+});
+
+test('holding release lengthens my string', LIMIT, async () => {
+  const room = await join('Asha');
+  room.send('input', { release: true });
+  await room.until((sky) => room.mine(sky).len > 220);
+});
+
+test('empty and malformed input means no buttons', LIMIT, async () => {
+  const room = await join('Asha');
+  for (const bad of [undefined, null, 'x', 7, { pull: {} }, { release: 'yes' }]) room.send('input', bad);
+  let seen = 0;
+  const sky = await room.until(() => ++seen > 8);
+  assert.equal(room.mine(sky).len, 200);
+});
+
+test('when a player leaves, their kite goes, scores stay, and the place opens', LIMIT, async () => {
+  const [r1, r2] = [await join('Asha'), await join('Ravi')];
+  await r1.until((sky) => sky.kites.length === 2);
+  const alone = r1.until((sky) => sky.kites.length === 1);
+  await leave(r2);
+  assert.equal(r1.mine(await alone).score, 0);
+  const r3 = await join('Meena');
+  assert.equal(r3.roomId, r1.roomId);
+  const sky = await r1.until((s) => s.kites.length === 2);
+  assert.notEqual(sky.kites[0].roof, sky.kites[1].roof);
+});
+
+test('the browser files are served', LIMIT, async () => {
+  for (const path of ['/shared/flight.js', '/colyseus.js']) {
+    const res = await fetch(`http://localhost:25670${path}`, { headers: { connection: 'close' } });
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('content-type'), /javascript/, path);
+  }
+});
