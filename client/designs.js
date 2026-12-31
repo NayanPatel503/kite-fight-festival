@@ -1,4 +1,6 @@
-// The twelve kites a player can pick. Each paints a 256 x 256 square; the kite is the diamond inside it.
+import { typeIndex } from '../shared/gear.js';
+
+// The kites a player can pick, grouped by type in shared/gear.js. Each paints a 256 x 256 square; the kite is cut out of it.
 const C = 128;
 const shape = (c, colour, ...points) => {
   c.fillStyle = colour;
@@ -27,7 +29,30 @@ export const DESIGNS = [
   { name: 'Arrow', colour: '#e8e2d2', paint(c) { all(c, '#f7f2e6'); shape(c, '#b3202e', [128, 0], [214, 128], [128, 92], [42, 128]); shape(c, '#23325c', [128, 110], [186, 190], [128, 256], [70, 190]); } },
   { name: 'Mirror Work', colour: '#d23a86', paint(c) { all(c, '#b3246c'); for (let i = 0; i < 12; i++) disc(c, '#ffd23f', C + Math.cos(i * 0.5236) * 62, C + Math.sin(i * 0.5236) * 62, 11); for (let i = 0; i < 6; i++) disc(c, '#7fe0e8', C + Math.cos(i * 1.047) * 32, C + Math.sin(i * 1.047) * 32, 9); disc(c, '#fff', C, C, 13); } },
   { name: 'Monsoon', colour: '#6fc3e6', paint(c) { all(c, '#21364f'); c.strokeStyle = '#6fc3e6'; c.lineWidth = 10; for (let i = -6; i < 10; i++) { c.beginPath(); c.moveTo(i * 40, 0); c.lineTo(i * 40 - 60, 256); c.stroke(); } disc(c, '#f7f2e6', C, 116, 34); } },
+  // Racers
+  { name: 'Bijli', colour: '#ffe04a', paint(c) { all(c, '#1c2a6b'); shape(c, '#ffe04a', [150, 20], [84, 138], [122, 138], [100, 236], [176, 108], [134, 108]); } },
+  { name: 'Shikra', colour: '#e2612b', paint(c) { all(c, '#f3e3c6'); shape(c, '#7a3b1c', [0, 128], [128, 40], [256, 128], [128, 104]); shape(c, '#e2612b', [128, 104], [176, 160], [128, 250], [80, 160]); for (const x of [108, 148]) disc(c, '#1a1410', x, 92, 8); } },
+  { name: 'Mirchi', colour: '#d8202f', paint(c) { all(c, '#d8202f'); shape(c, '#2f9e44', [128, 0], [176, 70], [128, 96], [80, 70]); shape(c, '#ffb3a8', [128, 120], [142, 180], [128, 240], [114, 180]); } },
+  { name: 'Neon', colour: '#28e0c2', paint(c) { all(c, '#14141c'); for (const [r, col] of [[104, '#28e0c2'], [74, '#ff3f9e'], [44, '#ffe14d']]) { c.strokeStyle = col; c.lineWidth = 11; c.strokeRect(C - r / 1.42, C - r / 1.42, r * 1.41, r * 1.41); } } },
+  { name: 'Teal Wing', colour: '#12a5a0', paint(c) { all(c, '#eafaf5'); shape(c, '#12a5a0', [0, 128], [128, 0], [128, 90]); shape(c, '#0b5f73', [256, 128], [128, 0], [128, 90]); shape(c, '#ff9d3c', [128, 150], [160, 200], [128, 256], [96, 200]); } },
+  { name: 'Black Dart', colour: '#c9ccd6', paint(c) { all(c, '#20222b'); shape(c, '#c9ccd6', [128, 24], [140, 128], [128, 236], [116, 128]); shape(c, '#e8372c', [20, 128], [104, 112], [104, 144]); shape(c, '#e8372c', [236, 128], [152, 112], [152, 144]); } },
+  // Tukkals
+  { name: 'Maharaja', colour: '#a5182f', paint(c) { all(c, '#a5182f'); for (const [r, col] of [[76, '#f3c33c'], [62, '#a5182f'], [44, '#f3c33c'], [30, '#1f5b4a']]) disc(c, col, C, 122, r); for (let i = 0; i < 16; i++) disc(c, '#fbe9b0', C + Math.cos(i * 0.3927) * 69, 122 + Math.sin(i * 0.3927) * 69, 5); } },
+  { name: 'Full Moon', colour: '#f2ead0', paint(c) { all(c, '#141c40'); disc(c, '#f2ead0', C, 112, 54); for (const [x, y, r] of [[108, 96, 10], [146, 120, 14], [118, 138, 8]]) disc(c, '#d8cda8', x, y, r); for (const [x, y] of [[44, 120], [70, 160], [208, 136], [188, 176], [128, 206], [128, 34]]) disc(c, '#ffffff', x, y, 4); } },
+  { name: 'Mor Pankh', colour: '#1f9c6b', paint(c) { all(c, '#0d5c50'); for (const x of [58, 128, 198]) { disc(c, '#1f9c6b', x, 124, 34); disc(c, '#e6b422', x, 124, 24); disc(c, '#1b6fc2', x, 124, 16); disc(c, '#101b52', x, 128, 8); } } },
+  { name: 'Haveli', colour: '#d98a3d', paint(c) { all(c, '#f1d7a4'); for (const [x, w] of [[36, 48], [104, 48], [172, 48]]) { c.fillStyle = '#a34a24'; c.fillRect(x, 122, w, 60); disc(c, '#a34a24', x + w / 2, 122, w / 2); c.fillStyle = '#5b2412'; c.fillRect(x + 13, 134, w - 26, 48); } c.fillStyle = '#d98a3d'; c.fillRect(0, 182, 256, 74); } },
+  { name: 'Two Hearts', colour: '#ef4d6a', paint(c) { all(c, '#fff0ee'); for (const [x, col] of [[90, '#ef4d6a'], [166, '#8c2350']]) { disc(c, col, x - 13, 108, 17); disc(c, col, x + 13, 108, 17); shape(c, col, [x - 29, 114], [x + 29, 114], [x, 158]); } } },
+  { name: 'Garba', colour: '#ff8a1f', paint(c) { all(c, '#5a1f7a'); ['#ff8a1f', '#ffe14d', '#2fc7a0', '#ff4f8a'].forEach((col, ring) => { for (let i = 0; i < 14; i++) { const a = (i + ring / 2) * 0.4488; disc(c, col, C + Math.cos(a) * (96 - ring * 23), C + Math.sin(a) * (96 - ring * 23), 9 - ring); } }); } },
 ];
+
+// Turns a point of the plain diamond (each side of the kite is 1 long) into this type's outline.
+export function outline(design, x, y) {
+  const size = Math.abs(x) + Math.abs(y);
+  const middle = size ? (4 * Math.abs(x * y)) / (size * size) : 0; // 1 halfway along an edge, 0 at the corners
+  if (typeIndex(design) === 1) return [x * 0.88 * (1 - 0.13 * middle), y * (1 - 0.13 * middle)]; // slim, edges curve in
+  if (typeIndex(design) === 2) return [x * (1 + 0.27 * middle), y * (y > 0 ? 0.85 : 1) * (1 + 0.2 * middle)]; // round wings
+  return [x, y];
+}
 
 // Paper with its bamboo: a straight spine and a bowed cross stick.
 export function paintKite(c, design) {
@@ -46,11 +71,14 @@ export function thumbnail(design) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
   const c = canvas.getContext('2d');
+  const corners = [[0, 1], [1, 0], [0, -1], [-1, 0], [0, 1]];
   c.beginPath();
-  c.moveTo(C, 0);
-  c.lineTo(256, C);
-  c.lineTo(C, 256);
-  c.lineTo(0, C);
+  for (let i = 0; i < 40; i++) {
+    const [[ax, ay], [bx, by]] = corners.slice(Math.floor(i / 10));
+    const t = (i % 10) / 10;
+    const [x, y] = outline(design, ax + (bx - ax) * t, ay + (by - ay) * t);
+    c.lineTo(C + x * C, C - y * C);
+  }
   c.clip();
   paintKite(c, design);
   return canvas;

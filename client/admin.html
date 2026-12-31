@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kite Fight settings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { background: var(--ink); }
+  main { height: 100%; overflow: auto; padding: 1.25rem; }
+  form { display: grid; gap: 1.5rem; max-width: 60rem; margin: 0 auto; }
+  #login { max-width: 22rem; margin-top: 12vh; gap: .9rem; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.15rem; }
+  p { font-weight: 400; }
+  section { display: grid; gap: .7rem; }
+  label { display: grid; gap: .3rem; font-size: .9rem; }
+  input[type=number], input[type=password] { width: 100%; height: var(--tap); padding: 0 .8rem; border: 1px solid var(--paper); background: var(--paper); color: var(--ink); }
+  input[type=range] { width: 100%; height: var(--tap); margin: 0; accent-color: var(--gold); }
+  #views { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .8rem; }
+  #views label { position: relative; overflow: hidden; border: 2px solid var(--line); border-radius: var(--round); cursor: pointer; }
+  #views label:has(:checked) { border-color: var(--gold); color: var(--gold); }
+  #views label:has(:focus-visible) { outline: 3px solid var(--paper); }
+  #views input { position: absolute; opacity: 0; }
+  #views span { padding: .2rem .7rem .5rem; }
+  img { display: block; width: 100%; aspect-ratio: 1.7; object-fit: cover; }
+  .stage { display: grid; grid-template-columns: 11rem repeat(4, 1fr); gap: .8rem; align-items: end; padding: .8rem; border: 1px solid var(--line); border-radius: var(--round); }
+  .stage h3 { align-self: center; margin: 0; font-size: 1rem; }
+  .stage label { display: grid; grid-template-columns: 1fr auto; }
+  .stage input { grid-column: 1 / -1; }
+  output { color: var(--gold); font-variant-numeric: tabular-nums; }
+  #save { position: sticky; bottom: -1.25rem; display: flex; align-items: center; gap: 1rem; padding: .8rem 0 1.25rem; background: var(--ink); }
+  [role=status] { color: var(--gold); }
+  @media (max-width: 46rem) { .stage { grid-template-columns: 1fr 1fr; } .stage h3 { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <form id="login">
+    <h1>Kite Fight settings</h1>
+    <label>Password <input type="password" id="password" required autocomplete="current-password" autofocus></label>
+    <button class="main">Open</button>
+    <p role="status" id="login-says"></p>
+  </form>
+  <form id="settings-form" hidden>
+    <h1>Kite Fight settings</h1>
+    <section><h2>Multiplayer</h2><div id="views"></div>
+      <label style="max-width: 22rem">Minutes in a round <input type="number" name="minutes" id="minutes" step="1" required></label>
+      <p>The clock starts when a second player joins. When it ends everyone sees who won, and a new round begins from 0.</p></section>
+    <section><h2>Festival stages</h2><p>A stage opens when the player has cut enough kites in the one before it.</p><div id="stages" style="display: grid; gap: .7rem"></div></section>
+    <section><h2>New password</h2><label style="max-width: 22rem">Leave empty to keep the old one <input type="password" id="new-password" autocomplete="new-password"></label></section>
+    <div id="save"><button class="main">Save</button><a href="/" style="color: inherit">Open the game</a><p role="status" id="says"></p></div>
+  </form>
+</main>
+<script type="module" src="/admin.js"></script>
+</body>
+</html>

@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { watchInput } from '../client/input.js';
-import { cutText, frameTime, topScores } from '../client/main.js';
+import { clockText, cutText, forRoom, frameTime, topScores, winnerText } from '../client/main.js';
+import { starText, starsFor } from '../client/menu.js';
 
-function setup({ mouse = true } = {}) {
+function setup({ running = false } = {}) {
   const target = new EventTarget();
-  const buttons = Object.fromEntries(['pull', 'release', 'tug', 'shout', 'sky'].map((k) => [k, new EventTarget()]));
+  const buttons = Object.fromEntries(['sky'].map((k) => [k, new EventTarget()]));
   const seen = [];
-  let tugs = 0;
-  let shouts = 0;
-  watchInput(target, buttons, (input) => seen.push(input), { tug: () => { tugs++; }, shout: () => { shouts++; } }, () => mouse);
+  let spins = 0;
+  watchInput(target, buttons.sky, (input) => seen.push(input), { spin: () => { spins++; } }, () => running);
   const fire = (on, type, props) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props));
-  return { target, buttons, seen, fire, last: () => seen.at(-1), tugs: () => tugs, shouts: () => shouts };
+  return { target, buttons, seen, fire, last: () => seen.at(-1), spins: () => spins };
 }
 const none = { pull: false, release: false };
 
@@ -25,23 +25,22 @@ test('A, W or up pulls; D or down releases', () => {
   }
 });
 
-test('each press of space or the button is one tug, however long it is held', () => {
-  const { target, buttons, fire, tugs, seen } = setup();
+test('each press of space is one spin, however long it is held', () => {
+  const { target, buttons, fire, spins, seen } = setup();
   fire(target, 'keydown', { code: 'Space' });
   fire(target, 'keydown', { code: 'Space', repeat: true });
   fire(target, 'keyup', { code: 'Space' });
-  fire(buttons.tug, 'pointerdown', { pointerId: 1 });
-  fire(buttons.tug, 'pointerup', { pointerId: 1 });
-  assert.equal(tugs(), 2);
+  fire(target, 'keydown', { code: 'Space' });
+  assert.equal(spins(), 2);
   assert.equal(seen.length, 0);
 });
 
-test('S or a click on the sky tugs', () => {
-  const { target, buttons, fire, tugs } = setup();
+test('S or a click on the sky spins the kite', () => {
+  const { target, buttons, fire, spins } = setup();
   fire(target, 'keydown', { code: 'KeyS' });
   fire(buttons.sky, 'mousedown', { button: 0 });
   fire(target, 'mouseup', { button: 0 });
-  assert.equal(tugs(), 2);
+  assert.equal(spins(), 2);
 });
 
 test('scrolling down pulls and up releases, until the wheel stops', async () => {
@@ -54,61 +53,18 @@ test('scrolling down pulls and up releases, until the wheel stops', async () => 
   assert.deepEqual(last(), none);
 });
 
-test('holding the left button tugs once, then pulls until let go', async () => {
-  const { target, buttons, fire, last, seen, tugs } = setup();
-  fire(buttons.sky, 'mousedown', { button: 0 });
-  assert.equal(seen.length, 0);
-  await new Promise((resolve) => { setTimeout(resolve, 300); });
-  assert.deepEqual(last(), { ...none, pull: true });
-  fire(target, 'mouseup', { button: 0 });
-  assert.deepEqual(last(), none);
-  assert.equal(tugs(), 1);
-});
-
-test('a quick click never starts a pull', async () => {
-  const { target, buttons, fire, seen } = setup();
-  fire(buttons.sky, 'mousedown', { button: 0 });
-  fire(target, 'mouseup', { button: 0 });
-  await new Promise((resolve) => { setTimeout(resolve, 300); });
-  assert.equal(seen.length, 0);
-});
-
-test('holding the right button releases, and the middle button shouts', () => {
-  const { target, buttons, fire, last, shouts, tugs } = setup();
-  fire(buttons.sky, 'mousedown', { button: 2 });
-  assert.deepEqual(last(), { ...none, release: true });
-  fire(target, 'mouseup', { button: 2 });
-  assert.deepEqual(last(), none);
-  fire(buttons.sky, 'mousedown', { button: 1 });
-  assert.equal(shouts(), 1);
-  assert.equal(tugs(), 0);
-});
-
-test('when playing with buttons, clicking and scrolling the sky do nothing', () => {
-  const { buttons, fire, tugs, seen } = setup({ mouse: false });
+test('pressing the mouse turns immediately and does not reel', () => {
+  const { buttons, fire, spins, seen } = setup();
   for (const button of [0, 1, 2]) fire(buttons.sky, 'mousedown', { button });
-  fire(buttons.sky, 'wheel', { deltaY: 100 });
-  assert.equal(tugs(), 0);
-  assert.equal(seen.length, 0);
-  fire(buttons.tug, 'pointerdown', { pointerId: 1 });
-  assert.equal(tugs(), 1);
+  assert.equal(spins(), 1);
+  assert.deepEqual(seen, []);
 });
 
-test('Q or the button shouts once per press', () => {
-  const { target, buttons, fire, shouts, tugs } = setup();
-  fire(target, 'keydown', { code: 'KeyQ' });
-  fire(target, 'keydown', { code: 'KeyQ', repeat: true });
-  fire(buttons.shout, 'pointerdown', { pointerId: 1 });
-  assert.equal(shouts(), 2);
-  assert.equal(tugs(), 0);
-});
-
-test('a player can tug while releasing', () => {
-  const { buttons, fire, last, tugs } = setup();
-  fire(buttons.release, 'pointerdown', { pointerId: 1 });
-  fire(buttons.tug, 'pointerdown', { pointerId: 2 });
-  fire(buttons.tug, 'pointerup', { pointerId: 2 });
-  assert.equal(tugs(), 1);
+test('a player can turn while sending line', () => {
+  const { target, fire, last, spins } = setup();
+  fire(target, 'keydown', { code: 'KeyD' });
+  fire(target, 'keydown', { code: 'KeyS' });
+  assert.equal(spins(), 1);
   assert.deepEqual(last(), { ...none, release: true });
 });
 
@@ -123,15 +79,8 @@ test('holding a key does not repeat onChange', () => {
 test('losing focus lets go of everything', () => {
   const { target, buttons, fire, last } = setup();
   fire(target, 'keydown', { code: 'KeyW' });
-  fire(buttons.release, 'pointerdown', { pointerId: 1 });
+  fire(target, 'keydown', { code: 'KeyD' });
   fire(target, 'blur');
-  assert.deepEqual(last(), none);
-});
-
-test('a cancelled touch lets go', () => {
-  const { buttons, fire, last } = setup();
-  fire(buttons.pull, 'pointerdown', { pointerId: 1 });
-  fire(buttons.pull, 'pointercancel', { pointerId: 1 });
   assert.deepEqual(last(), none);
 });
 
@@ -156,41 +105,88 @@ test('cut messages name the right people', () => {
   assert.equal(cutText({ by: 'b', cut: 'c' }, 'a', name), 'Ravi cut Meena');
 });
 
+test('the clock and the winner read well', () => {
+  assert.deepEqual([300, 65, 9, 0].map(clockText), ['5:00', '1:05', '0:09', '0:00']);
+  const kites = [{ id: 'a', name: 'Asha', score: 2 }, { id: 'b', name: 'Ravi', score: 1 }];
+  assert.equal(winnerText(kites, 'a'), 'You won!');
+  assert.equal(winnerText(kites, 'b'), 'Asha won!');
+  assert.equal(winnerText(kites.map((kite) => ({ ...kite, score: 1 })), 'a'), 'It’s a draw!');
+});
+
+test('stars go down with the kites I lose', () => {
+  assert.deepEqual([0, 1, 2, 3, 9].map((lost) => starText(starsFor(lost))), ['★★★', '★★☆', '★★☆', '★☆☆', '★☆☆']);
+});
+
 test('the score list shows the top three and always me', () => {
   const kites = [3, 0, 5, 1, 4].map((score, i) => ({ id: `k${i}`, score }));
   assert.deepEqual(topScores(kites, 'k1').map((r) => [r.place, r.kite.id]), [[1, 'k2'], [2, 'k4'], [3, 'k0'], [5, 'k1']]);
   assert.deepEqual(topScores(kites, 'k2').map((r) => r.kite.id), ['k2', 'k4', 'k0']);
 });
 
-test('touching the left of the sky tugs, then pulls while held; the right side releases', async () => {
-  const { buttons: { sky }, fire, last, tugs } = setup();
-  sky.clientWidth = 800;
-  fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: 1, offsetX: 100 });
-  assert.equal(tugs(), 1);
-  await new Promise((r) => setTimeout(r, 300));
+const finger = { pointerId: 1, pointerType: 'touch', clientY: 100 };
+test('swiping down pulls, reversing sends and lifting ends the gesture without a turn', () => {
+  const { buttons: { sky }, fire, last, spins } = setup();
+  fire(sky, 'pointerdown', finger);
+  fire(sky, 'pointermove', { ...finger, clientY: 140 });
   assert.deepEqual(last(), { ...none, pull: true });
-  fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: 2, offsetX: 700 });
-  assert.deepEqual(last(), { pull: true, release: true });
-  fire(sky, 'pointerup', { pointerType: 'touch', pointerId: 1 });
+  fire(sky, 'pointermove', finger);
   assert.deepEqual(last(), { ...none, release: true });
-  fire(sky, 'pointercancel', { pointerType: 'touch', pointerId: 2 });
+  fire(sky, 'pointerup', finger);
   assert.deepEqual(last(), none);
-  assert.equal(tugs(), 1);
+  assert.equal(spins(), 0);
 });
 
-test('a quick touch on the left only tugs', async () => {
-  const { buttons: { sky }, fire, seen, tugs } = setup();
-  sky.clientWidth = 800;
-  fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: 1, offsetX: 100 });
-  fire(sky, 'pointerup', { pointerType: 'touch', pointerId: 1 });
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(tugs(), 1);
-  assert.equal(seen.length, 0);
+for (const end of ['pointercancel', 'lostpointercapture']) {
+  test(end + ' releases the line without a turn', () => {
+    const { buttons: { sky }, fire, last, spins } = setup();
+    fire(sky, 'pointerdown', finger);
+    fire(sky, 'pointermove', { ...finger, clientY: 60 });
+    fire(sky, end, finger);
+    fire(sky, 'pointerup', finger);
+    assert.deepEqual(last(), none);
+    assert.equal(spins(), 0);
+  });
+}
+
+test('a tap tolerates small movements and turns once', () => {
+  const { buttons: { sky }, fire, spins } = setup();
+  fire(sky, 'pointerdown', finger);
+  fire(sky, 'pointermove', { ...finger, clientY: 104 });
+  fire(sky, 'pointerup', finger);
+  assert.equal(spins(), 1);
 });
 
-test('touching the sky does nothing when playing with buttons', () => {
-  const { buttons: { sky }, fire, seen, tugs } = setup({ mouse: false });
-  sky.clientWidth = 800;
-  for (const offsetX of [100, 700]) fire(sky, 'pointerdown', { pointerType: 'touch', pointerId: offsetX, offsetX });
-  assert.equal(tugs() + seen.length, 0);
+test('running reserves touch gestures for steering', () => {
+  const { buttons: { sky }, fire, spins, seen } = setup({ running: true });
+  fire(sky, 'pointerdown', finger);
+  fire(sky, 'pointermove', { ...finger, clientY: 140 });
+  fire(sky, 'pointerup', finger);
+  assert.deepEqual(seen, []);
+  assert.equal(spins(), 0);
+});
+
+test('late reconnect callbacks cannot affect another room or the menu', () => {
+  let room = {};
+  const seen = [];
+  const reconnect = forRoom(room, () => room)((value) => seen.push(value));
+  reconnect('current');
+  room = null;
+  reconnect('left');
+  room = {};
+  reconnect('switched');
+  assert.deepEqual(seen, ['current']);
+});
+
+test('the latest line direction wins across devices until lifted', () => {
+  const { target, buttons: { sky }, fire, last } = setup();
+  fire(target, 'keydown', { code: 'KeyA' });
+  fire(sky, 'pointerdown', finger);
+  fire(sky, 'pointermove', { ...finger, clientY: 90 });
+  assert.deepEqual(last(), { ...none, release: true });
+  fire(sky, 'pointermove', { ...finger, clientY: 97 });
+  assert.deepEqual(last(), { ...none, pull: true });
+  fire(sky, 'pointerup', finger);
+  assert.deepEqual(last(), { ...none, pull: true });
+  fire(target, 'keyup', { code: 'KeyA' });
+  assert.deepEqual(last(), none);
 });

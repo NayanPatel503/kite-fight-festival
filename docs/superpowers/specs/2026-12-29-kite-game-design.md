@@ -16,7 +16,7 @@ The moment the game exists for: you cut someone's kite, and everyone nearby sees
 - Shout button for everyone. Live voice in private skies only.
 - Four protections: mute, remove, bad-word filter for names, shout limit.
 
-**Not in the first version:** accounts, saved history, computer-controlled kites, a shop, app store releases, live voice in public skies, player reporting.
+**Not in the first version:** accounts, saved history, a shop, app store releases, live voice in public skies, player reporting.
 
 **It has failed if** flying feels laggy, cuts feel random or unfair, or joining takes several steps.
 
@@ -44,10 +44,10 @@ Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired b
      [ PULL ][ RELEASE ]                [ TUG ]
 
 - **View (tuned 2026-12-29 from the owner's recording of Pipa Combate 4):** you stand on a rooftop inside a 360 photo. The camera follows your kite, so the kite stays near the middle and the city swings past. Letting string out takes the kite far away and makes it small. The string can be 720 units long (12 rooftops). Every screen shows the same width, 90 degrees **(my call)**.
-- **Hands:** drawn by us in `tools/draw-hands.py`: a closed hand holds the string, an open one lets it run, and two hands pull it in.
+- **Hands:** two 3D hands made by the game itself in `client/hands.js`: they close round the string, open to let it run, and pull hand over hand.
 - **Place (changed 2026-12-29):** the owner will supply a 360 photo of a real rooftop at sunset. Until then a free rooftop photo from Poly Haven (CC0) stands in.
 - **Rivals:** each stands on the roof in front of you.
-- **Kites:** the player picks one of 12 designs of our own before joining. They differ only in looks.
+- **Kites:** the player picks one of 24 designs of our own before joining.
 - **Cuts:** sparks, a small camera shake, and the loser's kite tumbling away.
 - **Flying stays flat underneath:** all kites fly in one invisible sheet of sky that leans away from the rooftops. Strings therefore look crossed exactly when the rules say they are, for every player.
 - Detail drops by itself on slower phones, but only while that makes the game faster.
@@ -55,6 +55,80 @@ Changed on 2026-12-29 at the owner's request: a first-person 3D view, inspired b
 - A yellow tip marks your own kite's nose. New players see three short hints: Release, Tug, then how to cut.
 
 A small map shows where the kites are across the whole sky. The ⚙ panel holds the player list, copy-link button, sound switch and, in private skies, the microphone switch. "Nearby" means within 10 rooftops, for seeing kites and for hearing shouts.
+
+### Festival, kites and strings (added 2026-12-30)
+
+The owner asked for the whole of Pipa Combate 4, played on its website the same day, with our own art, sounds and names. **(my call)** on every number.
+
+- **Start:** Home offers Festival or Multiplayer. Then a stage (Festival only), then a kite and a string.
+- **Festival:** one player against 4 to 7 computer flyers. Stages are in `shared/stages.js`: 5, 6, 7, 8, 10 and 12 kites to cut. Being cut costs time only. Clearing a stage opens the next; the browser remembers it.
+- **Computer flyers** (`server/flyer.js`) press the same buttons as people. Skill sets how soon they notice a crossing and how often they work the string. In a simulation the stages take about 1 to 2 minutes, the later ones with many more cuts against the player.
+- **Kites and strings** (`shared/gear.js`) change turning, speed, cutting and lasting. They count in multiplayer too, and each strength is paid for with a weakness.
+- **Zoom:** twice as close, on or off.
+
+### Flying on a dome (added 2026-12-30, replaces the flat sheet of sky, the tug and the row's edges above and in section 5)
+
+The owner asked for the same flying as Pipa Combate 4. It was measured from outside, by playing its website and timing the screen; none of its code was read. **(my call)** on the numbers, all at the top of `shared/flight.js`.
+
+- The kite flies on a half dome in front of the player: 90 degrees to either side, by the owner's choice, and up to nearly overhead. The camera turns with it, so the kite stays in the same spot on screen.
+- **Click** spins the kite, nearly one turn in a second. **Pull** holds the nose still and flies the kite where it points, about 27 degrees a second at first try; it glides on for a moment afterwards. **Release** only sends it further away.
+- An idle kite's nose turns slowly, and the kite drifts back to the front.
+- **Crossing** (`shared/dome.js`): my string hangs from my kite to my hand, and others' strings run from their hands to their kites. Strings meet when a person sees them meet. Against computer flyers only the person's view counts, and computer flyers do not hook each other.
+
+### Pench (added 2026-12-30 by the owner, replaces crossing without contact in section 5)
+
+- Two strings that meet are **hooked**. Neither can pass through the other, and the kites drag each other along.
+- They come apart only when the upper kite flies up, the lower one flies down (about 16 degrees further apart), or a string snaps. After that the same two cannot hook again for 1.2 seconds.
+- While hooked, a moving string wears the other. Pull and release count the same at full speed; a still string lasts about 1.5 seconds. In a simulation a pench lasts 2 to 5 seconds.
+- Both strings are drawn bent where they hold each other.
+
+### Pulling (changed 2026-12-30 by the owner)
+
+- Kites are drawn a fifth smaller. The string is up to 1200 long instead of 720, and runs out at 180 a second instead of 140.
+- Pulling is hand over hand: one hand draws the string down while the other lets go and reaches up, 0.42 seconds each (`STROKE` in `client/space.js`). Each stroke is heard, jerks the kite and tugs at the view. Rivals lean back and work their arms too.
+- The rubbing string and the flapping paper are real recordings.
+
+### India (added 2026-12-30 by the owner)
+
+- Six places from four free photos: four of Jaipur, the white Rann of Kutch, and Surat's skyline with its cable bridge. Everywhere but Kutch a 3D town (`client/town.js`) covers the lower half of the photo. In Kutch everyone stands on the salt itself, without houses. No free full 360 photo of an Indian rooftop was found, so the sky above and the shadow below are made from the photo itself.
+- Rivals and onlookers stand on the roofs of the 3D town (`client/people.js`).
+
+### Easy control, 3D town and looting (added 2026-12-30 by the owner)
+
+The owner asked for the experience of another rooftop kite game. The ideas are the same, and the code, art and sounds are our own.
+
+- **Easy control** is the default. The client sends the point of the sky under the mouse (`input.to`), and `follow` in `shared/flight.js` flies there. The picture turns half of the way after the kite. The old ways to fly stay as Expert and Buttons, and computer flyers still use them.
+- **Pench rhythm:** pulling away saws the other string. `grip` falls during a long pull and comes back in about a third of a second after letting go. A fast crossing does damage at once.
+- **Knot** (`knotOf` in `shared/dome.js`): hooked strings hold each other at one point. The kites can be pulled up to 0.44 apart past the point where their strings would part, and each string then runs from its kite to the knot and back to its hand. The strength of both strings and the word to pull or let go are shown beside the knot.
+- **Town** (`shared/town.js`, `client/town.js`): a fixed grid of houses, the same for everyone, because runners stand on it. Its shadows are worked out once for each place.
+- **Sky** (`client/crowd.js`): 48 faint kites on strings that nobody can fight.
+- **Looting** (`shared/loot.js`): a cut kite lands on a roof 20 to 48 away in 13 seconds and lies there for 10. The server moves runners and decides who catches it. A catch counts as a cut.
+
+### A calm sky (added 2026-12-30 by the owner)
+
+The owner liked the feel of a trailer for another kite game. Only the feel is taken, none of its art or design.
+
+- **Sky:** a rival's name, strength bar and bright string fade in only close to my kite (`nearness` in `client/space.js`) or in a pench.
+- **Screen:** while flying there is Back, my cuts and Settings. Zoom, sound and full screen are inside Settings. The list of cuts shows for 4 seconds when it changes. "Run for it" appears only while a cut kite can be caught.
+- **String:** thin, tight at once when pulled, and in a long curve in the wind when let out. In a pench it is straight, because the knot is worked out from straight strings.
+- **Camera:** it follows a little later and tilts into the turn (`leanOf`).
+- **Night** (`client/night.js`): lit windows, bulbs along the roofs, more lanterns and distant fireworks, only on the `dark` stage.
+
+### Rounds in multiplayer (added 2026-12-30 by the owner)
+
+A multiplayer sky is played in rounds. The server keeps the time (`keepTime` in `server/sky.js`) and sends it with every update. It starts when a second player joins, which also sets the scores to 0, and stands still while someone is alone. At 0:00 nothing counts any more, everyone sees the result for 10 seconds, and the next round starts from 0 with whole strings. The owner sets the minutes, 1 to 60. The Festival has no clock.
+
+### Brighter menus and result (added 2026-12-30 by the owner)
+
+The menus use kite-paper colours and show the player's own kite. Clearing a stage shows its photo, falling paper, up to 3 stars, points, kites lost and time. No kite lost is 3 stars, up to two is 2, more is 1. The best stars of each stage stay in the browser.
+
+### Hands (changed 2026-12-30 by the owner)
+
+The owner asked for the pulling, holding and letting out of the kite trailer they like. At rest only the right hand holds the string. In a pull the left hand comes in, grips it, both arms open wide, and they meet again (`client/hands.js`). One hand is always loose while the other grips. String goes out over the open right palm. The rub of the string and the jerk of the kite come at each grip (`strokesOf` in `client/space.js`).
+
+### Admin page (added 2026-12-30 by the owner)
+
+`/admin` opens with a password. The owner sets the multiplayer view, the minutes in a round, and each stage's kites to cut, rivals, sharpness and wind. The server checks the values and keeps them, with the hashed password, in `settings.json`, which is not in git. Games under way keep the settings they started with.
 
 ## 4. Joining
 
@@ -106,9 +180,9 @@ Crossing strings spark, make a scraping sound and show a strength bar, so a cut 
 
 ## 6. Shouting and voice
 
-**Shout button (every sky):** tap for the last shout used, or tap the arrow beside it to choose from 8 Gujarati shouts, such as "Kapyo chhe!". Nearby players hear it and see a bubble over your kite. Shouting is always the player's choice; after a cut the button glows to invite one **(my call)**. Shouts are short recorded sounds, made on 2026-12-29 with a free computer voice trained on real Gujarati speakers. The owner can replace any of them with a real recording.
+**Shout button:** removed on 2026-12-30 by the owner, with its 8 recorded shouts and the bubbles. Mentions of it elsewhere in this document are history.
 
-**Other sounds (added 2026-12-29):** when a kite is cut, a crowd calls "Kapyo chhe!"; the winner also hears a dhol and a paper horn, and the loser hears "Lapet lapet!". There is also wind, the reel, scraping strings, and far-off rooftop calls. A button turns all sound off. Built so far without mute-a-player or the "nearby" limit: with 10 players, everyone hears every shout, and far ones are quieter.
+**Other sounds (changed 2026-12-30 by the owner):** the calls are cut from two songs the owner added. Only the one who cut hears "Ae kapyo chhe!", and only the one who was cut hears "Lapet!". Others hear just the string snap. A cleared stage plays "Kai po che!". The wind is made in the browser.
 
 **Live voice (private skies only):** off until you switch the microphone on, then hold a button to talk. You hear only the players near your kite, up to the 8 closest **(my call)**. If voice fails, the game carries on without it.
 
@@ -181,7 +255,6 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 | Game server | Oracle Cloud Always Free, home region Mumbai or Hyderabad | 2 Arm processors and 12 GB memory. Free machines can be out of stock, and Oracle may take back idle ones. The home region cannot be changed later (not checked). Sign-up normally asks for a bank card (not checked). |
 | Live voice | LiveKit Cloud free plan | 5,000 player-minutes a month, 100 people connected. When used up, voice is off until the next month and the game carries on. |
 | Web address | A free subdomain with a free https certificate | Not a custom name such as kitefight.com |
-| Shout sounds | Made with Piper and its Gujarati voice, from Google's Gujarati speech recordings (CC BY-SA 4.0) | Must be credited |
 
 **If Oracle has no free machine:** for planned play sessions, run the server on the owner's own computer through a free Cloudflare quick tunnel. It works only while that computer is on, the link changes each time, and Cloudflare offers it for testing only. Render's free plan is the last resort: its nearest location is Singapore, and it sleeps after 15 minutes without players and takes about a minute to wake.
 
@@ -202,7 +275,7 @@ The owner requires zero running cost. Most players are in India. Limits were rea
 ## 13. Known risks
 
 - **Fun:** the controls and cutting may need several rounds of tuning. Step 2 exists for this.
-- **Empty skies:** without computer-controlled kites, Play now is dull when few people are online. Launching with a planned event would help.
+- **Empty skies:** Multiplayer is dull when few people are online. The Festival gives them something to play.
 - **A full sky over real mobile internet is unproven** until step 6.
 
 ## 14. Left to the builder

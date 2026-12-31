@@ -1,7 +1,10 @@
-import { MAX_LEN, MAX_REEL, roofX } from '../shared/flight.js';
-import { SHOUTS } from '../shared/shouts.js';
+import { MAX_LEN, MAX_REEL } from '../shared/flight.js';
+import { STROKE, strokesOf } from './space.js';
 
-const VOICES = [...SHOUTS.map((s) => s.file), 'crowd-kapyo', 'crowd-lapet'];
+const VOICES = ['kapyo', 'lapet', 'kaipoche'];
+// Recordings that repeat, and how many seconds each repeat lasts.
+const REPEATS = { flutter: 5.4, string: 1.15 };
+const REPEAT_FROM = 0.1; // MP3 files start with a little silence
 
 export function createSound() {
   const Context = window.AudioContext ?? window.webkitAudioContext;
@@ -10,15 +13,51 @@ export function createSound() {
   let master;
   let noise;
   let loops;
-  let nextCall = 6;
+  let nextDrums = 4;
+  let strokes = 0;
+  let calls = []; // the calls from the songs that a newer one replaces
   const voices = new Map();
 
   function loadVoice(name) {
     fetch(`/sounds/${name}.mp3`)
       .then((res) => res.arrayBuffer())
       .then((data) => audio.decodeAudioData(data))
-      .then((buffer) => voices.set(name, buffer))
+      .then((buffer) => {
+        voices.set(name, buffer);
+        if (REPEATS[name]) loops[name] = repeat(name);
+      })
       .catch((error) => console.error('Could not load sound', name, error));
+  }
+
+  // A recording that plays all the time and is only turned up when needed.
+  function repeat(name) {
+    const source = audio.createBufferSource();
+    const gain = audio.createGain();
+    Object.assign(source, { buffer: voices.get(name), loop: true, loopStart: REPEAT_FROM, loopEnd: REPEAT_FROM + REPEATS[name] });
+    gain.gain.value = 0;
+    source.connect(gain).connect(master);
+    source.start(0, REPEAT_FROM);
+    return { set: (level, rate) => {
+      gain.gain.setTargetAtTime(level, audio.currentTime, 0.05);
+      source.playbackRate.setTargetAtTime(rate, audio.currentTime, 0.08);
+    } };
+  }
+
+  // One hand draws the string down: a short rub that starts fast and dies away.
+  function rub(volume) {
+    if (!voices.has('string')) return;
+    const source = audio.createBufferSource();
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    source.buffer = voices.get('string');
+    source.playbackRate.setValueAtTime(1.35 + Math.random() * 0.25, now);
+    source.playbackRate.linearRampToValueAtTime(0.85, now + STROKE);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + STROKE * 0.95);
+    source.connect(gain).connect(master);
+    source.start(now, REPEAT_FROM + Math.random() * 0.6);
+    source.stop(now + STROKE);
   }
 
   // Filtered noise that plays all the time and is only turned up when needed.
@@ -51,25 +90,24 @@ export function createSound() {
     noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
     const samples = noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    loops = { wind: loop('lowpass', 420, 0.4), reel: loop('bandpass', 900, 5), scrape: loop('bandpass', 3800, 7) };
-    VOICES.forEach(loadVoice);
+    loops = { wind: loop('lowpass', 420, 0.4), scrape: loop('bandpass', 3800, 7) };
+    [...VOICES, ...Object.keys(REPEATS)].forEach(loadVoice);
     document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
   }
 
-  function voice(name, { volume = 1, pan = 0, rate = 1, after = 0, muffled = false } = {}) {
+  function voice(name, { after = 0 } = {}) {
     if (!voices.has(name)) return;
     const source = audio.createBufferSource();
-    const gain = audio.createGain();
-    const side = audio.createStereoPanner();
-    const filter = audio.createBiquadFilter();
     source.buffer = voices.get(name);
-    source.playbackRate.value = rate;
-    gain.gain.value = volume;
-    side.pan.value = Math.max(-0.9, Math.min(0.9, pan));
-    filter.type = 'lowpass';
-    filter.frequency.value = muffled ? 1100 : 12000;
-    source.connect(filter).connect(gain).connect(side).connect(master);
+    source.connect(master);
     source.start(audio.currentTime + after);
+    return source;
+  }
+
+  // These are cut from songs, so two at once would be a mess.
+  function call(...parts) {
+    for (const old of calls) old.stop();
+    calls = parts.map(([name, options]) => voice(name, options)).filter(Boolean);
   }
 
   function tone(type, from, to, volume, seconds, at) {
@@ -108,19 +146,6 @@ export function createSound() {
     });
   }
 
-  // The little paper horn, a pipudi, blown from the roofs.
-  function horn(volume, after) {
-    for (const [i, long] of [0.12, 0.12, 0.4].entries()) {
-      tone('sawtooth', 640, 600, 0.11 * volume, long, audio.currentTime + after + i * 0.17);
-    }
-  }
-
-  // Volume and side of something at `other`, heard from `mine`.
-  function heardFrom(mine, other) {
-    const away = mine && other ? (roofX(other) - roofX(mine)) / 600 : 0;
-    return { pan: away, volume: 1 / (1 + Math.abs(away) * 1.6) };
-  }
-
   return {
     start,
     isOn: () => on,
@@ -129,42 +154,52 @@ export function createSound() {
       localStorage.setItem('sound', on ? 'on' : 'off');
       if (audio) master.gain.setTargetAtTime(on ? 1 : 0, audio.currentTime, 0.03);
     },
-    tug() {
+    spin() {
       if (audio) hiss(1300, 0.35, 0.16, audio.currentTime);
     },
-    cut({ by, cut }, me, kites) {
+    cut({ by, cut }, me) {
       if (!audio) return;
-      const find = (id) => kites.find((kite) => kite.id === id);
-      const { pan, volume } = heardFrom(find(me), find(by));
       const involved = by === me || cut === me;
       const now = audio.currentTime;
       hiss(5200, involved ? 0.6 : 0.2, 0.05, now);
       tone('triangle', 900, 180, involved ? 0.4 : 0.12, 0.14, now);
-      voice('crowd-kapyo', { volume: by === me ? 1.25 : involved ? 0.9 : 0.5 * volume, pan: by === me ? 0 : pan, after: 0.12 });
-      if (by === me) {
-        dhol(0.8, 0.5);
-        horn(1, 0.9);
-      }
-      if (cut === me) voice('crowd-lapet', { volume: 0.75, pan, after: 1.35 });
+      // Only the two in the pench hear a call: the one who cut, and the one who was cut.
+      if (by === me) call(['kapyo', { after: 0.12 }]);
+      else if (cut === me) call(['lapet', { after: 0.12 }]);
     },
-    shout(index, from, me, kites) {
+    pench() {
       if (!audio) return;
-      const { pan, volume } = heardFrom(kites.find((kite) => kite.id === me), from);
-      // Each rooftop keeps its own voice: a little higher or lower.
-      voice(SHOUTS[index].file, { volume: 1.1 * volume, pan, rate: 0.9 + ((from.roof / 2) % 5) * 0.05 });
+      tone('triangle', 520, 240, 0.25, 0.12, audio.currentTime);
     },
-    frame(mine, dt) {
+    caught() {
+      if (!audio) return;
+      dhol(0.5, 0);
+    },
+    cleared() {
+      if (!audio) return;
+      call(['kaipoche', { after: 0.2 }], ['kapyo', { after: 3.5 }]);
+    },
+    // `pulled` is how long the string has been pulled without a break.
+    frame(mine, dt, pulled) {
       if (!audio) return;
       const flying = mine && !mine.down;
       const speed = flying ? Math.abs(mine.reel) / MAX_REEL : 0;
       loops.wind.set(flying ? 0.05 + (mine.len / MAX_LEN) * 0.06 + Math.abs(mine.va) * 0.05 : 0.04, 320 + (flying ? Math.abs(mine.va) * 260 : 0));
-      loops.reel.set(speed * 0.16, 600 + speed * 900);
-      loops.scrape.set(flying && mine.crossed ? 0.03 + speed * 0.2 : 0);
-      // Far-off roofs call out now and then, so the city feels alive.
-      nextCall -= dt;
-      if (mine && nextCall < 0) {
-        nextCall = 7 + Math.random() * 11;
-        voice(['crowd-kapyo', 'crowd-lapet', 'uttarayan', 'jaay'][Math.floor(Math.random() * 4)], { volume: 0.11, pan: Math.random() * 1.6 - 0.8, rate: 0.92 + Math.random() * 0.16, muffled: true });
+      // The string runs out through the fingers, or comes in hand over hand.
+      loops.string?.set(flying && mine.reel > 0 ? speed * 0.5 : 0, 0.8 + speed * 0.5);
+      const stroke = Math.floor(strokesOf(pulled)); // one rub for each grip
+      if (stroke > strokes) rub(0.9);
+      strokes = stroke;
+      loops.scrape.set(flying && mine.pench.length ? 0.04 + Math.max(speed, mine.input.to ? mine.strain * mine.grip : 0) * 0.3 : 0);
+      // The paper flaps when the string drives it hard through the wind, and further away it is fainter.
+      const near = flying ? 1 / (1 + mine.len / 700) : 0;
+      loops.flutter?.set(near * (0.12 + (mine?.taut ?? 0) * 1.3), 0.85 + (flying ? mine.taut * 0.35 + Math.abs(mine.va) * 0.2 : 0));
+      // Someone is always drumming a few streets away.
+      nextDrums -= dt;
+      if (mine && nextDrums < 0) {
+        nextDrums = 9 + Math.random() * 8;
+        dhol(0.05, 0);
+        dhol(0.05, 1.84);
       }
     },
   };

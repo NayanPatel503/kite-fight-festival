@@ -1,8 +1,14 @@
+import { currentSettings, useSettings } from '../shared/stages.js';
 import { after, afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { Client } from '@colyseus/sdk';
+import { matchMaker } from 'colyseus';
 
 process.env.PORT = '25670';
+process.env.SETTINGS_FILE = path.join(mkdtempSync(path.join(tmpdir(), 'kite-')), 'settings.json');
 const { server } = await import('../server/index.js');
 
 const LIMIT = { timeout: 5000 };
@@ -14,7 +20,6 @@ async function join(name, design) {
   const watchers = new Set();
   room.onMessage('sky', (sky) => { for (const watch of [...watchers]) watch(sky); });
   room.onMessage('cut', () => {});
-  room.onMessage('shout', () => {});
   // Resolves with the first sky message that satisfies `wanted`.
   room.until = (wanted) => new Promise((resolve) => {
     const watch = (sky) => {
@@ -62,35 +67,33 @@ test('holding release lengthens my string', LIMIT, async () => {
   await room.until((sky) => room.mine(sky).len > 220);
 });
 
-test('a tug darts my kite and turns its nose the other way', LIMIT, async () => {
+test('my kite goes to the point I send, and a point outside the sky is pulled back in', LIMIT, async () => {
   const room = await join('Asha');
-  const before = room.mine(await room.until(() => true));
-  room.send('tug');
-  const after = room.mine(await room.until((sky) => room.mine(sky).len < 190));
-  assert.equal(after.turn, -before.turn);
+  room.send('input', { to: { a: 99, el: 0.9 } });
+  const mine = room.mine(await room.until((s) => room.mine(s)?.a > 0.7));
+  assert.ok(mine.a <= Math.PI / 2);
+  room.send('input', { to: { a: 'x', el: null } });
+  assert.ok(room.mine(await room.until((s) => s.kites.length)).el > 0);
+});
+
+test('nobody can run while no kite is falling', LIMIT, async () => {
+  const room = await join('Asha');
+  room.send('run', true);
+  const from = (await room.until((s) => s.kites.length)).time;
+  assert.ok(!room.mine(await room.until((s) => s.time > from + 200)).running);
+});
+
+test('a spin whirls my kite round', LIMIT, async () => {
+  const room = await join('Asha');
+  const before = room.mine(await room.until(() => true)).nose;
+  room.send('spin');
+  await room.until((sky) => room.mine(sky).nose < before - 3);
 });
 
 test('everyone sees the kite I picked, and a wrong pick falls back to the first', LIMIT, async () => {
   const [r1, r2, r3, r4] = [await join('A', 7), await join('B', 99), await join('C', 'x'), await join('D')];
   const sky = await r1.until((s) => s.kites.length === 4);
   assert.deepEqual([r1, r2, r3, r4].map((r) => r.mine(sky).design), [7, 0, 0, 0]);
-});
-
-test('everyone hears a shout, but only one every 3 seconds', LIMIT, async () => {
-  const [r1, r2] = [await join('Asha'), await join('Ravi')];
-  const heard = [];
-  r2.onMessage('shout', (shout) => heard.push(shout));
-  for (const bad of [99, -1, 'kapyo', null, 1.5]) r1.send('shout', bad);
-  r1.send('shout', 2);
-  r1.send('shout', 3);
-  let seen = 0;
-  await r2.until(() => ++seen > 4);
-  assert.deepEqual(heard, [{ id: r1.sessionId, shout: 2 }]);
-  await new Promise((resolve) => { setTimeout(resolve, 3000); });
-  r1.send('shout', 3);
-  seen = 0;
-  await r2.until(() => ++seen > 4);
-  assert.equal(heard.length, 2);
 });
 
 test('a player whose connection drops is hidden, then gets the same kite back', LIMIT, async () => {
@@ -141,4 +144,58 @@ test('the big library files are served compressed', LIMIT, async () => {
     assert.match(res.headers.get('content-type'), /javascript/, path);
     assert.equal(res.headers.get('content-encoding'), 'gzip', path);
   }
+});
+
+test('server cleans and limits player names before broadcasting', LIMIT, async () => {
+  const a = await join('  A\u202Esha\n12345678901😀 ');
+  const b = await join({ name: 'invalid' });
+  const c = await join('  ');
+  const sky = await a.until((s) => s.kites.length === 3);
+  assert.equal(a.mine(sky).name, 'Asha12345678901');
+  assert.equal(b.mine(sky).name, 'Player');
+  assert.equal(c.mine(sky).name, 'Player');
+});
+
+test('late joiners share the original landscape and wind until a new room opens', LIMIT, async (t) => {
+  const saved = currentSettings();
+  t.after(() => useSettings(saved));
+  const a = await join('Asha');
+  const settings = currentSettings();
+  settings.multiplayer = 'kutch';
+  settings.stages.kutch.wind = 0;
+  settings.stages.sunset.wind = 2;
+  useSettings(settings);
+  const b = await join('Ravi');
+  assert.equal(a.roomId, b.roomId);
+  const old = await b.until(() => true);
+  assert.equal(old.photo, 'sunset');
+  assert.equal(old.wind, 1);
+  await leave(a);
+  await leave(b);
+  const c = await join('Mehul');
+  const fresh = await c.until(() => true);
+  assert.equal(fresh.photo, 'kutch');
+  assert.equal(fresh.wind, 0);
+});
+
+test('a round starts with the second player, ends with a result, and the next one starts from 0', LIMIT, async (t) => {
+  const saved = currentSettings();
+  t.after(() => useSettings(saved));
+  const a = await join('Asha');
+  const here = matchMaker.getLocalRoomById(a.roomId);
+  const from = await a.until(() => true);
+  const later = await a.until((s) => s.time > from.time + 1200);
+  assert.deepEqual([later.left, later.next], [300, 0]); // alone, so the clock waits
+  here.kites.get(a.sessionId).score = 4;
+  const b = await join('Ravi');
+  assert.equal(a.mine(await a.until((s) => s.left < 300)).score, 0);
+
+  here.kites.get(b.sessionId).score = 2;
+  here.left = 0.1;
+  const over = await a.until((s) => s.next > 0);
+  assert.deepEqual([over.left, b.mine(over).score], [0, 2]);
+  useSettings({ ...saved, minutes: 2 });
+  here.next = 0.1;
+  const fresh = await a.until((s) => !s.next);
+  assert.deepEqual([fresh.left, b.mine(fresh).score, b.mine(fresh).str], [120, 0, 100]);
 });

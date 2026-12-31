@@ -1,85 +1,88 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_ANGLE, newKite, kitePos, stepKite, tug } from '../shared/flight.js';
+import { HIGHEST, LOWEST, MAX_LEN, WIDEST, newKite, spin, stepKite } from '../shared/flight.js';
 
 const fly = (kite, input, seconds, wind = 0) => {
   kite.input = input;
   for (let i = 0; i < Math.round(seconds * 30); i++) stepKite(kite, wind);
-  return kitePos(kite);
+  return kite;
 };
-const kite = (over) => Object.assign(newKite({ id: 'a', name: 'A', roof: 0 }), over);
+const kite = (over) => Object.assign(newKite({ id: 'a', name: 'A', roof: 51 }), over);
+const right = Math.PI / 2;
 
-test('left alone, the nose keeps turning', () => {
-  const k = kite();
-  fly(k, {}, 1);
-  assert.ok(k.nose > 1);
+test('left alone, the nose keeps turning, and a click whirls it nearly all the way round in a second', () => {
+  const idle = fly(kite(), {}, 1);
+  assert.ok(idle.nose < -0.5 && idle.nose > -1.2);
+  const spun = kite();
+  spin(spun);
+  fly(spun, {}, 1);
+  assert.ok(spun.nose < -4 && spun.nose > -7, `${spun.nose}`);
+  assert.equal(spun.len, 200);
 });
 
-test('pull flies the kite where its nose points and shortens the string', () => {
-  const right = kite({ nose: Math.PI / 2, len: 300 });
-  assert.ok(fly(right, { pull: true }, 0.7).x > 80);
-  assert.ok(right.len < 260);
-  const left = kite({ nose: -Math.PI / 2, len: 300 });
-  assert.ok(fly(left, { pull: true }, 0.7).x < -80);
+test('a pull flies the kite where its nose points and shortens the string', () => {
+  for (const side of [1, -1]) {
+    const k = fly(kite({ nose: side * right, len: 300 }), { pull: true }, 1.5);
+    assert.ok(k.a * side > 0.4, `${k.a}`);
+    assert.ok(k.len < 200);
+  }
+  assert.ok(fly(kite({ nose: Math.PI, el: 1 }), { pull: true }, 1).el < 0.8);
 });
 
-test('pull with the nose up makes a leaning kite climb', () => {
-  const k = kite({ a: 1.1, len: 300 });
-  const before = kitePos(k).y;
-  assert.ok(fly(k, { pull: true }, 0.8).y > before + 25);
+test('three seconds of pulling lift a kite from the roofs to overhead', () => {
+  assert.ok(fly(kite({ el: 0.2 }), { pull: true }, 3).el > 1.2);
 });
 
-test('a tug is a short dart that then turns the nose the other way', () => {
-  const k = kite({ nose: Math.PI / 2, len: 300 });
-  tug(k);
-  assert.ok(fly(k, {}, 0.5).x > 30);
-  assert.ok(k.len < 300);
-  const nose = k.nose;
-  fly(k, {}, 0.5);
-  assert.ok(k.nose < nose);
+test('a kite reaches both sides of the sky in front, and never goes behind me', () => {
+  for (const side of [1, -1]) {
+    const k = kite({ len: 500, nose: side * right });
+    fly(k, { pull: true }, 6);
+    assert.equal(k.a, side * WIDEST);
+    assert.equal(k.va, 0);
+  }
 });
 
-test('release lets the wind carry the kite further than idling', () => {
-  const idle = fly(kite(), {}, 1, 1).x;
-  const released = fly(kite(), { release: true }, 1, 1).x;
-  assert.ok(released > idle * 3);
+test('after a pull the kite glides on, then stops', () => {
+  const k = fly(kite({ nose: right, len: 300 }), { pull: true }, 1);
+  const atRelease = k.a;
+  fly(k, {}, 1.5);
+  assert.ok(k.a > atRelease + 0.1);
+  assert.ok(Math.abs(k.va) < 0.15);
+});
+
+test('letting out string leaves the kite where it is in the sky, but further away', () => {
+  const k = fly(kite(), { release: true }, 2, 1);
+  assert.ok(Math.abs(k.a) < 0.1 && Math.abs(k.el - 0.5) < 0.15);
+  assert.ok(k.len > 420);
 });
 
 test('a string at either limit counts as still', () => {
-  const short = kite();
-  fly(short, { pull: true }, 10);
-  assert.deepEqual([short.len, short.reel], [80, 0]);
-  const long = kite();
-  fly(long, { release: true }, 10);
-  assert.deepEqual([long.len, long.reel], [720, 0]);
+  assert.deepEqual([80, 0], (({ len, reel }) => [len, reel])(fly(kite(), { pull: true }, 10)));
+  assert.deepEqual([MAX_LEN, 0], (({ len, reel }) => [len, reel])(fly(kite(), { release: true }, 10)));
 });
 
-test('an idle kite settles in the sky instead of sliding to the edge', () => {
-  const k = kite();
-  fly(k, {}, 60, 1);
-  assert.ok(k.a > 0 && k.a < 0.8);
-});
-
-test('a kite never goes below the roofs', () => {
-  const k = kite({ nose: Math.PI * 0.6 });
-  assert.ok(fly(k, { pull: true }, 10, 1).y > 0);
-  assert.ok(k.a <= MAX_ANGLE);
-});
-
-test('a player who times their tugs can reach both sides of the sky', () => {
-  for (const side of [-1, 1]) {
-    const k = kite({ len: 300 });
-    let seconds = 0;
-    let lettingOut = false;
-    while (k.a * side < 0.9 && seconds < 12) {
-      // Tug whenever the nose points roughly at the wanted side; when short of string, let some out.
-      if (k.len < 170) lettingOut = true;
-      if (k.len > 300) lettingOut = false;
-      if (!lettingOut && k.tug === 0 && Math.sin(k.nose) * side > 0.8) tug(k);
-      k.input = { release: lettingOut };
-      stepKite(k, 1);
-      seconds += 1 / 30;
+test('a kite stays above the roofs and short of straight up', () => {
+  for (const nose of [0, 0.3, 2, Math.PI]) {
+    const k = kite({ nose });
+    for (let i = 0; i < 300; i++) {
+      fly(k, { pull: true }, 1 / 30, 1);
+      assert.ok(k.el >= LOWEST && k.el <= HIGHEST && Number.isFinite(k.a));
     }
-    assert.ok(seconds < 12, `side ${side} took ${seconds.toFixed(1)} s`);
   }
+});
+
+test('an idle kite drifts back in front of me at a middling height', () => {
+  const k = fly(kite({ a: 1, el: 1.2 }), {}, 60, 1);
+  assert.ok(Math.abs(k.a) < 0.4 && Math.abs(k.el - 0.5) < 0.1);
+});
+
+test('a short pull arrests a flick and starts moving on the chosen heading', () => {
+  const k = kite({ nose: right });
+  spin(k);
+  fly(k, { pull: true }, 0.1);
+  assert.ok(Math.abs(k.nose - right) < 0.05);
+  assert.ok(k.va > 0.2);
+  assert.equal(k.spin, 0);
+  fly(k, { release: true }, 0.2);
+  assert.ok(k.reel > 0);
 });

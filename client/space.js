@@ -1,70 +1,43 @@
-import { roofX, kitePos } from '../shared/flight.js';
+import { FOLLOW_TURN, lift, towards } from '../shared/dome.js';
+import { HIGHEST, LOWEST, WIDEST } from '../shared/flight.js';
 
-// World units per sky unit: sideways, up, and away from the player.
-const [SIDE, UP, AWAY] = [0.12, 0.3, 0.45];
-const BACK = 30; // the player looks out from behind and above the row where the strings start
-const ABOVE = 7;
-const LOOK_BELOW = 0.13; // radians the camera aims under the kite, so more of the city shows
-export const EYE_HEIGHT = 3; // above the roof in the photo
+export const STROKE = 0.34; // seconds from one grip of the pulling hand to the next
+// Grips made after pulling for this long, as a number that grows evenly. The left hand first has to come in, so it starts part way.
+export const strokesOf = (pulled) => (pulled ? pulled / STROKE + 0.6 : 0);
 export const H_FOV = 90;
+export const KITE_AT = 0.5; // how far above the middle of the picture my kite stays; 1 is the top edge
 
-// Kites fly in one flat sheet, so strings look crossed exactly when the rules say so.
-export const toWorld = (x, y) => ({ x: x * SIDE, y: y * UP, z: -y * AWAY });
+// The eye stays put and only turns, with my kite always in the same spot. `tall` is half the picture's height, one unit ahead.
+export const cameraPose = (kite, tall) => ({ yaw: kite.a, pitch: kite.el - Math.atan(KITE_AT * tall) });
 
-export function crossingPoint(a, b) {
-  const [p, q] = [kitePos(a), kitePos(b)];
-  const [ax, bx] = [roofX(a), roofX(b)];
-  const [dx, ex] = [p.x - ax, q.x - bx];
-  const t = ((bx - ax) * q.y) / (dx * q.y - p.y * ex);
-  return { x: ax + dx * t, y: p.y * t };
+// How close a rival's kite looks to mine: 1 right beside it, 0 across the sky.
+export function nearness(mine, other) {
+  const [p, q] = [towards(mine.a, mine.el), towards(other.a, other.el)];
+  const apart = Math.acos(Math.min(1, p.x * q.x + p.y * q.y + p.z * q.z));
+  return Math.max(0, Math.min(1, (0.45 - apart) / 0.2));
 }
 
-// The eye stays put and only turns, so the photo and the people on it never slide apart. Yaw is positive to the right.
-export function cameraPose(kite) {
-  const tip = kitePos(kite);
-  const target = toWorld(tip.x, tip.y);
-  const [x, y, z] = [toWorld(roofX(kite), 0).x, ABOVE, BACK];
-  const yaw = Math.atan2(target.x - x, z - target.z);
-  const pitch = Math.atan2(target.y - y, Math.hypot(target.x - x, target.z - z)) - LOOK_BELOW;
-  return { x, y, z, yaw, pitch };
-}
-
-// Where another player's feet are, seen from mine: in the direction of their string, on the photo's roof.
-export function standPoint(mine, other) {
-  const across = toWorld(roofX(other) - roofX(mine), 0).x;
-  const turn = Math.atan2(across, BACK);
-  const far = 13 + ((Math.abs(other.roof - mine.roof) / 2) * 2) % 3 * 2.5;
-  return { x: toWorld(roofX(mine), 0).x + Math.sin(turn) * far, y: ABOVE - EYE_HEIGHT, z: BACK - Math.cos(turn) * far };
-}
-
-// A string starts in its flyer's hand and soon joins the true line, where the cutting happens.
-export function stringPoint(anchor, tip, hand, t) {
-  if (t === 1) return { ...tip };
-  const loose = hand ? (1 - t) ** 5 : 0;
-  const at = (i) => anchor[i] + (tip[i] - anchor[i]) * t + (hand ? (hand[i] - anchor[i]) * loose : 0);
-  return { x: at('x'), y: at('y'), z: at('z') };
-}
-
-// The point that looks to be in the same spot as `p`, but is as far away as `like`.
-export function sameSpot(cam, p, like) {
-  const grow = onScreen(cam, like).ahead / onScreen(cam, p).ahead;
-  const at = (i) => cam[i] + (p[i] - cam[i]) * grow;
-  return { x: at('x'), y: at('y'), z: at('z') };
-}
-
-// Where my hands go: on my own string, at height `y` in the picture. `t` is how far along the string that is.
-export function handSpot(cam, kite, y) {
-  const tip = kitePos(kite);
-  const [start, end] = [onScreen(cam, toWorld(roofX(kite), 0)), onScreen(cam, toWorld(tip.x, tip.y))];
-  const up = (y - start.y) / (end.y - start.y);
-  const x = start.x + (end.x - start.x) * up;
-  return { x: Math.max(-0.25, Math.min(0.25, x)), t: (up * start.ahead) / (end.ahead - up * (end.ahead - start.ahead)) };
-}
+// How far I tilt my head: into the turn while the view catches up with my kite, and a little when it stands to one side.
+export const leanOf = (behind, a) => Math.max(-0.13, Math.min(0.13, -behind * 0.7 - Math.sin(a) * 0.05));
 
 // Where a point appears: x and y are distances from the middle of the picture, one unit ahead of the eye.
-export function onScreen({ x, y, z, yaw, pitch }, p) {
-  const [dx, dy, dz] = [p.x - x, p.y - y, p.z - z];
-  const level = dx * Math.sin(yaw) - dz * Math.cos(yaw);
-  const ahead = level * Math.cos(pitch) + dy * Math.sin(pitch);
-  return { x: (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / ahead, y: (dy * Math.cos(pitch) - level * Math.sin(pitch)) / ahead, ahead };
+export function onScreen({ yaw, pitch }, { x, y, z }) {
+  const level = x * Math.sin(yaw) - z * Math.cos(yaw);
+  const ahead = level * Math.cos(pitch) + y * Math.sin(pitch);
+  return { x: (x * Math.cos(yaw) + z * Math.sin(yaw)) / ahead, y: (y * Math.cos(pitch) - level * Math.sin(pitch)) / ahead, ahead };
+}
+
+// The picture while my kite follows the mouse: it turns part of the way, and more of it when zoomed in.
+export const followPose = ({ a, el }, zoom = 1) => ({ yaw: a * (1 - (1 - FOLLOW_TURN) / zoom), pitch: el - lift(el) / zoom });
+
+// Where in the sky the kite must be to appear at this point of the picture. The point is measured as in onScreen.
+export function pointAt({ x, y }, zoom = 1) {
+  let [a, el] = [0, 0.6];
+  for (let i = 0; i < 30; i++) {
+    const { yaw, pitch } = followPose({ a, el }, zoom);
+    const level = Math.cos(pitch) - y * Math.sin(pitch);
+    a = Math.max(-WIDEST, Math.min(WIDEST, yaw + Math.atan2(x, level)));
+    el = Math.max(LOWEST, Math.min(HIGHEST, Math.atan2(Math.sin(pitch) + y * Math.cos(pitch), Math.hypot(x, level))));
+  }
+  return { a, el };
 }

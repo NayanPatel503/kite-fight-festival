@@ -1,74 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_ANGLE, MAX_LEN, kitePos, newKite, roofX } from '../shared/flight.js';
-import { H_FOV, cameraPose, crossingPoint, handSpot, onScreen, sameSpot, standPoint, stringPoint, toWorld } from '../client/space.js';
+import { HAND_BELOW, kitePos, standPoint, towards } from '../shared/dome.js';
+import { HIGHEST, LOWEST, MAX_LEN, newKite } from '../shared/flight.js';
+import { H_FOV, KITE_AT, cameraPose, followPose, leanOf, nearness, onScreen, pointAt } from '../client/space.js';
 
-const kite = (roof, a, len) => Object.assign(newKite({ id: String(roof), name: 'K', roof }), { a, len });
-const tipOf = (k) => { const p = kitePos(k); return toWorld(p.x, p.y); };
-const anchorOf = (k) => toWorld(roofX(k), 0);
+const kite = (roof, over) => Object.assign(newKite({ id: String(roof), name: 'K', roof }), over);
 const wide = Math.tan((H_FOV * Math.PI) / 360);
-const tall = wide * (330 / 844); // a wide phone with its address bar showing
+const SCREENS = { computer: wide * (9 / 16), phone: wide * (330 / 844) };
 
-const everyKite = function* () {
-  for (let a = -MAX_ANGLE; a <= MAX_ANGLE; a += 0.125) for (let len = 80; len <= MAX_LEN; len += 40) yield kite(50, a, len);
-};
-
-test('a crossing is one point on both strings in 3D', () => {
-  const [a, b] = [kite(48, 1, 300), kite(51, 0.1, 300)];
-  const p = crossingPoint(a, b);
-  const at = toWorld(p.x, p.y);
-  for (const k of [a, b]) {
-    const [from, to] = [anchorOf(k), tipOf(k)];
-    const t = (at.y - from.y) / (to.y - from.y);
-    assert.ok(t > 0 && t < 1);
-    for (const axis of ['x', 'z']) assert.ok(Math.abs(from[axis] + (to[axis] - from[axis]) * t - at[axis]) < 1e-9);
+test('my kite is always in the same spot on screen, wherever it flies', () => {
+  for (const tall of Object.values(SCREENS)) {
+    for (let a = -4; a <= 4; a += 0.4) for (let el = LOWEST; el <= HIGHEST; el += 0.2) {
+      const k = kite(50, { a, el });
+      const p = onScreen(cameraPose(k, tall), kitePos(k));
+      assert.ok(p.ahead > 0 && Math.abs(p.x) < 1e-9 && Math.abs(p.y - KITE_AT * tall) < 1e-9, `${a} ${el}`);
+    }
   }
 });
 
-test('the camera keeps my kite in the middle, a little above centre', () => {
-  for (const k of everyKite()) {
-    const p = onScreen(cameraPose(k), tipOf(k));
-    const where = `angle ${k.a.toFixed(2)}, length ${k.len}`;
-    assert.ok(p.ahead > 0 && Math.abs(p.x) < 1e-9, where);
-    assert.ok(p.y > 0 && p.y < tall * 0.6, where);
+test('my string counts from my kite down to about where my hand is on screen', () => {
+  for (const [screen, tall] of Object.entries(SCREENS)) {
+    const k = kite(50, { a: 0.7, el: 0.8 });
+    const p = onScreen(cameraPose(k, tall), towards(k.a, k.el - HAND_BELOW));
+    assert.ok(Math.abs(p.x) < 1e-9);
+    assert.ok(p.y / tall < -0.3 && p.y / tall > -0.95, `${screen} ${p.y / tall}`);
   }
 });
 
 test('letting string out takes my kite much further away', () => {
-  const far = (len) => { const k = kite(50, 0, len); return onScreen(cameraPose(k), tipOf(k)).ahead; };
+  const far = (len) => Math.hypot(...Object.values(kitePos(kite(50, { len }))));
   assert.ok(far(MAX_LEN) > far(80) * 4);
 });
 
-test('my hands hold the string where it really is, unless that would be off to the side', () => {
-  for (const k of everyKite()) {
-    const cam = cameraPose(k);
-    const { x, t } = handSpot(cam, k, -0.45 * tall);
-    const where = `angle ${k.a.toFixed(2)}, length ${k.len}`;
-    assert.ok(Math.abs(x) <= 0.25 && t > -0.5 && t < 1, where);
-    const line = onScreen(cam, stringPoint(anchorOf(k), tipOf(k), null, t));
-    assert.ok(Math.abs(line.y + 0.45 * tall) < 1e-9, where);
-    if (Math.abs(line.x) < 0.25) assert.ok(Math.abs(line.x - x) < 1e-9, where);
-  }
-});
-
-test('a string starts at the hand on screen and is close to the true line where strings meet', () => {
-  const [me, k] = [kite(50, 0, 300), kite(52, -0.3, 400)];
-  const cam = cameraPose(me);
-  const [anchor, tip] = [anchorOf(k), tipOf(k)];
-  const stand = standPoint(me, k);
-  const hand = { ...stand, y: stand.y + 1.35 };
-  const [seen, start] = [onScreen(cam, hand), onScreen(cam, stringPoint(anchor, tip, sameSpot(cam, hand, anchor), 0))];
-  assert.ok(Math.abs(seen.x - start.x) < 1e-9 && Math.abs(seen.y - start.y) < 1e-9);
-  assert.deepEqual(stringPoint(anchor, tip, sameSpot(cam, hand, anchor), 1), tip);
-  const [drawn, exact] = [sameSpot(cam, hand, anchor), null].map((h) => onScreen(cam, stringPoint(anchor, tip, h, 0.5)));
-  assert.ok(Math.hypot(drawn.x - exact.x, drawn.y - exact.y) < 0.01);
-});
-
-test('the players next to me stand in front of me, in view, and never move', () => {
-  const me = kite(50, 0.1, 240);
+test('the players next to me stand on the roof in front of me, and never move', () => {
+  const me = kite(50, { a: 0, el: 0.4 });
   for (const roof of [48, 52]) {
-    const p = onScreen(cameraPose(me), standPoint(me, kite(roof, 0, 200)));
+    const p = onScreen(cameraPose(me, SCREENS.computer), standPoint(me, kite(roof)));
     assert.ok(p.ahead > 5 && Math.abs(p.x) < wide && p.y < 0, `roof ${roof}`);
-    assert.deepEqual(standPoint(me, kite(roof, 0, 200)), standPoint(kite(50, -1, 600), kite(roof, 1, 90)));
+    assert.deepEqual(standPoint(me, kite(roof)), standPoint(kite(50, { a: -1 }), kite(roof, { a: 1, len: 90 })));
   }
+});
+
+test('the kite ends up under the mouse, anywhere it can fly', () => {
+  for (const zoom of [1, 2]) for (const x of [-0.8, 0, 0.5]) for (const y of [0, 0.15, 0.28]) {
+    const spot = { x: x / zoom, y: y / zoom };
+    const to = pointAt(spot, zoom);
+    const seen = onScreen(followPose(to, zoom), towards(to.a, to.el));
+    if (Math.abs(to.a) < 1.55 && to.el > LOWEST && to.el < HIGHEST) assert.ok(Math.hypot(seen.x - spot.x, seen.y - spot.y) < 0.02, `${zoom} ${x} ${y} ${seen.x} ${seen.y}`);
+  }
+  assert.ok(pointAt({ x: 1, y: 0.1 }).a > 1.3 && pointAt({ x: -1, y: 0.1 }).a < -1.3);
+  assert.ok(pointAt({ x: 0, y: 0.5 }).el > 1.3);
+  assert.equal(pointAt({ x: 0, y: -0.3 }).el, LOWEST);
+});
+
+test('only kites close to mine stand out', () => {
+  const mine = kite(50, { a: 0.4, el: 0.7 });
+  assert.equal(nearness(mine, mine), 1);
+  assert.equal(nearness(mine, kite(52, { a: 0.5, el: 0.75 })), 1);
+  assert.equal(nearness(mine, kite(52, { a: 1.4, el: 0.7 })), 0);
+  const between = nearness(mine, kite(52, { a: 0.4, el: 0.35 }));
+  assert.ok(between > 0 && between < 1);
+});
+
+test('the view tilts into a turn, but never far', () => {
+  assert.ok(leanOf(0.1, 0) < 0 && leanOf(-0.1, 0) > 0);
+  assert.ok(Math.abs(leanOf(0, 0)) < 1e-9);
+  for (const behind of [-9, 9]) assert.ok(Math.abs(leanOf(behind, 1)) <= 0.13);
 });

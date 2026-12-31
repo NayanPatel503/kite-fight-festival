@@ -25,7 +25,7 @@ test('a rival glides evenly on a bumpy connection', () => {
   const moves = [];
   let last;
   bumpy(
-    (time, now) => playback.push({ time, kites: [{ id: 'r', a: time / 1000, len: 200, nose: 0, down: 0 }] }, now),
+    (time, now) => playback.push({ time, kites: [{ id: 'r', a: time / 1000, el: 0.5, taut: 0, len: 200, nose: 0, down: 0 }] }, now),
     (now) => {
       const a = playback.at(now)?.[0]?.a;
       if (now > 3000) moves.push((a - last) / (FRAME / 1000));
@@ -41,7 +41,7 @@ test('on a steady connection rivals are shown no more than 90 ms late', () => {
   let shown;
   let now = 0;
   for (let i = 0; i < 100; i++) {
-    playback.push({ time: i * SHOT, kites: [{ id: 'r', a: i * SHOT, len: 200, nose: 0, down: 0 }] }, now = i * SHOT);
+    playback.push({ time: i * SHOT, kites: [{ id: 'r', a: i * SHOT, el: 0.5, taut: 0, len: 200, nose: 0, down: 0 }] }, now = i * SHOT);
     for (let f = 0; f < 4; f++) shown = playback.at(now += FRAME)[0].a;
   }
   assert.ok(now - shown < 90, `${now - shown}`);
@@ -49,7 +49,7 @@ test('on a steady connection rivals are shown no more than 90 ms late', () => {
 
 test('after a long silence rivals jump straight to the present', () => {
   const playback = createPlayback();
-  const shot = (time) => ({ time, kites: [{ id: 'r', a: time, len: 200, nose: 0, down: 0 }] });
+  const shot = (time) => ({ time, kites: [{ id: 'r', a: time, el: 0.5, taut: 0, len: 200, nose: 0, down: 0 }] });
   for (let i = 0; i < 30; i++) { playback.push(shot(i * SHOT), i * SHOT); playback.at(i * SHOT); }
   for (let i = 150; i < 153; i++) playback.push(shot(i * SHOT), i * SHOT);
   assert.ok(playback.at(152 * SHOT)[0].a >= 150 * SHOT);
@@ -82,12 +82,12 @@ test('my cut kite falls from where I saw it, evenly, then starts again from the 
   assert.deepEqual([mine.a, mine.len, mine.down], [0, 200, 0]);
 });
 
-test('a tug I just made is not undone by an older update', () => {
-  const mine = kite({ turn: -1, tug: 0.3 });
-  correct(mine, kite({ turn: 1, tug: 0 }), true);
-  assert.deepEqual([mine.turn, mine.tug], [-1, 0.3]);
-  correct(mine, kite({ turn: 1, tug: 0 }), false);
-  assert.deepEqual([mine.turn, mine.tug], [1, 0]);
+test('a spin I just made is not undone by an older update', () => {
+  const mine = kite({ spin: 7 });
+  correct(mine, kite({ spin: 0 }), true);
+  assert.equal(mine.spin, 7);
+  correct(mine, kite({ spin: 0 }), false);
+  assert.equal(mine.spin, 0);
 });
 
 const run = (detail, fps, seconds) => { for (let i = 0; i < fps * seconds; i++) detail.frame(1 / fps); return detail.level(); };

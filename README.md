@@ -1,6 +1,11 @@
 # Kite Fight
 
-A real-time kite-fighting game in the browser. Up to 10 players share a sky.
+A kite-fighting game in the browser, with two ways to play:
+
+- **Festival:** alone against computer flyers. Six stages, each with its own place and a number of kites to cut. Clearing one opens the next, and your browser remembers it.
+- **Multiplayer:** up to 10 people share a sky in real time, in rounds against the clock. Most cuts wins, then a new round begins.
+
+Before flying you pick one of 24 kites and one of 3 strings. Racers are quick but wear sooner, Tukkals are slow but hard to cut, and Patangs are in between. Saddi lasts long, Sharp manja cuts fast and snaps fast, and Manja is in between.
 
 ## Play
 
@@ -11,18 +16,24 @@ Needs Node 24.
 
 Open http://localhost:2567 in two windows, or on two devices.
 
-**On a phone:** connect it to the same Wi-Fi as this computer and open `http://<computer's address>:2567`. On Linux, `hostname -I` shows the address. Play it sideways. This also works with auto-rotate off: the game turns itself. The corner button next to the sound fills the screen. iPhones do not allow that, so there the button explains Share, then Add to Home Screen. The ⚙ button switches between the buttons and touching the sky: tap the left side to tug, hold it to pull, hold the right side to release.
+**On a phone:** connect it to the same Wi-Fi as this computer and open `http://<computer's address>:2567`. On Linux, `hostname -I` shows the address. Hold the phone upright. Tap to turn and swipe vertically to control the line.
 
-| Action | Mouse | Keyboard | Buttons |
+There is one flight controller. The game stays upright on phones and uses a centred portrait view on desktop.
+
+| Action | Mouse | Keyboard | Phone |
 |---|---|---|---|
-| Tug: dart where the nose points | Left click | S or Space | Tug |
-| Pull | Hold left, or scroll down | A, W or ↑ | Pull |
-| Release | Hold right, or scroll up | D or ↓ | Release |
-| Shout, once every 3 seconds | Press the wheel | Q | The shout button; ▴ to choose another |
+| Spin to aim | Click | S or Space | Tap the sky |
+| Release line | Scroll up | D or ↓ | Swipe up and hold |
+| Pull toward the yellow tip | Scroll down | A, W or ↑ | Swipe down and hold |
+| Run for a falling kite, or go back | Run for it | R | Run for it |
+| While running | The mouse steers, a click jumps | Space jumps | Drag to steer, Jump |
+| Zoom | In Settings | Z | In Settings |
 
-The ⚙ button at the top right chooses between playing with the mouse and with buttons on the screen. The keys work either way. Phones start with touching the sky, and can change to buttons there too.
+Fly straight across a rival's string and you are in a pench: neither string can pass through the other. A fast swoop bites at once. Then pull away, let go for a moment, and pull again. A long pull goes blunt, and the word beside the knot tells you when to let go. The white bar is your string, the red one theirs. The upper kite gets out by flying up, the lower one by flying down.
 
-The kite's nose keeps turning. Tug when it points where you want to go. Cross a rival's string, then pull, tug or release to cut it. A still string takes the most damage.
+A cut kite floats down onto a roof. Run over the roofs and jump the lanes to catch it before it is gone. A caught kite counts as much as a cut one. While you run nobody can cut yours. In multiplayer the first to reach it keeps it.
+
+Open Settings for zoom, sound, full screen, and a list of the flight gestures and shortcuts. The list of cuts appears for a moment whenever it changes.
 
 ## Play with friends outside your Wi-Fi
 
@@ -56,6 +67,12 @@ Good to know:
 - Anyone who has the address can play, so stop the link when you are done.
 - If `cloudflared` is missing, get it from https://github.com/cloudflare/cloudflared/releases.
 
+## Change the settings
+
+Open `/admin`, for example http://localhost:2567/admin. There you choose the multiplayer view, how many minutes a round lasts (5 at first) and, for each stage, how many kites to cut, how many rivals fly, how skilled they are and how hard the wind blows. Changes count from the next game that someone starts, and new minutes from the next round.
+
+The first time the server starts it prints a password for this page. Change it on the page itself. If you forget it, stop the server, delete the `password` part from `settings.json`, and start again: a new one is printed.
+
 ## Test
 
     npm test
@@ -66,20 +83,27 @@ To play with a slow connection, add delay. 100 gives a round trip of about 102 m
 
 ## Tune the feel
 
-Flight numbers are in `shared/flight.js`, and cutting numbers are at the top of `shared/fight.js`.
+Flight numbers are in `shared/flight.js`, cutting numbers are at the top of `shared/fight.js`, and running and falling kites are in `shared/loot.js`. The town's houses are in `shared/town.js`, and what stands on them in `client/town.js`.
 
 The design and build plan are in `docs/superpowers/`.
 
-## Change the rooftop photo
+## Change the photo of a place
 
-Use a 360 photo, twice as wide as it is tall. The number says which part is straight ahead: 0 is its left edge, 1 its right edge. Needs Python with Pillow.
+Each stage in `shared/stages.js` names its `photo`: four pictures and a small one in `client/photos/`. Both tools take a brightness and a warmth, where 1 changes nothing.
 
-```
-python3 tools/cut-photo.py my-roof.jpg 0.5
-```
+- A wide photo of a city (needs Python with Pillow and numpy). A photo of 90 or 180 degrees is mirrored to fill the circle. The numbers are the degrees it covers and the height of its horizon, from 0 at the top to 1 at the bottom: `python3 tools/wrap-photo.py city.jpg sunset 180 0.4`
+- A full 360 photo, twice as wide as it is tall (needs Pillow). The first number says which part is straight ahead: `python3 tools/cut-photo.py my-roof.jpg 0.5 1 1 sunset`. This one does not make the small picture.
 
 ## Credits
 
-Rooftop photo: [Sunset JHB Central](https://polyhaven.com/a/sunset_jhbcentral) by Dimitrios Savva and Greg Zaal, Poly Haven, CC0. It stands in until the owner's own rooftop photo is ready.
+Photos, changed to fill the whole sky and recoloured, and shared under the same licence, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/):
 
-Voices in `client/sounds/`: made with [Piper](https://github.com/OHF-Voice/piper1-gpl) and its `gu_IN-google-medium` voice, which was trained on [Google's Gujarati speech recordings](https://openslr.org/78/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). To use a real voice instead, replace the MP3 file and keep its name.
+- Jaipur Sunset and Jaipur Dusk: [Jaipur evening kites 2011](https://commons.wikimedia.org/wiki/File:Jaipur_evening_kites_2011.jpg) by Sfu, Wikimedia Commons.
+- Kutch: [Picturise](https://commons.wikimedia.org/wiki/File:Picturise.jpg) by Hardik Senghani, Wikimedia Commons.
+- Pink City Bazaar and Uttarayan Night: [Jaipur, panorama centra města](https://commons.wikimedia.org/wiki/File:Jaipur,_panorama_centra_m%C4%9Bsta.jpg) by Aktron, Wikimedia Commons.
+
+Surat: [Cable Bridge Surat India](https://commons.wikimedia.org/wiki/File:Cable_Bridge_Surat_India.jpg) by Pravega, Wikimedia Commons, public domain (CC0). `surat-small.webp` is a picture of the game itself, so remake it by hand after running the tool.
+
+"Kapyo chhe", "Lapet" and "Kai po che" in `client/sounds/` are short pieces of two songs the owner added. Get the song makers' permission before making the game public.
+
+Recordings from Freesound, public domain (CC0): the kite's paper is [Papers Flapping; Intense; 2](https://freesound.org/people/RossBell/sounds/389438/) by RossBell, and the string in the hand is [Rope - leash - slide](https://freesound.org/people/ValentinPetiteau/sounds/624488/) by ValentinPetiteau. Both were cut so that they repeat.
